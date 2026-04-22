@@ -48,6 +48,9 @@ class MusicPlayerApp {
             btnStop: document.getElementById('btn-stop'),
             btnClearPlaylist: document.getElementById('btn-clear-playlist'),
             
+            playIcon: document.getElementById('play-icon'),
+            pauseIcon: document.getElementById('pause-icon'),
+            
             tracksList: document.getElementById('tracks-list'),
             playlist: document.getElementById('playlist')
         };
@@ -522,7 +525,8 @@ class MusicPlayerApp {
         const { 
             currentTrackTitle, 
             currentTrackFilename, 
-            btnPlayPause 
+            playIcon,
+            pauseIcon
         } = this.elements;
 
         if (this.state.currentTrack) {
@@ -534,9 +538,11 @@ class MusicPlayerApp {
         }
 
         if (this.state.isPlaying) {
-            btnPlayPause.textContent = '⏸️';
+            if (playIcon) playIcon.classList.add('hidden');
+            if (pauseIcon) pauseIcon.classList.remove('hidden');
         } else {
-            btnPlayPause.textContent = '▶️';
+            if (playIcon) playIcon.classList.remove('hidden');
+            if (pauseIcon) pauseIcon.classList.add('hidden');
         }
 
         this.updateProgressUI();

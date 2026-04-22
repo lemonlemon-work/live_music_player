@@ -18,7 +18,7 @@ class MusicPlayer extends EventEmitter {
     this.duration = 0;
     this.progressInterval = null;
     this.audioProcess = null;
-    this.externalPlayerLaunched = false;
+    this.useExternalPlayer = false;
   }
 
   async getTrackDuration(trackPath) {
@@ -26,11 +26,11 @@ class MusicPlayer extends EventEmitter {
       ffmpeg.ffprobe(trackPath, (err, metadata) => {
         if (err) {
           console.error('[MusicPlayer] ffprobe error:', err);
-          resolve(0);
+          resolve(180);
           return;
         }
-        const duration = metadata.format.duration || 0;
-        console.log(`[MusicPlayer] Track duration from ffprobe: ${duration}s`);
+        const duration = metadata.format.duration || 180;
+        console.log(`[MusicPlayer] Track duration: ${duration}s`);
         resolve(duration);
       });
     });
@@ -52,28 +52,21 @@ class MusicPlayer extends EventEmitter {
 
     try {
       console.log(`[MusicPlayer] ========================================`);
-      console.log(`[MusicPlayer] Playing: ${track.filename}`);
+      console.log(`[MusicPlayer] Starting playback: ${track.filename}`);
       console.log(`[MusicPlayer] ========================================`);
-      
-      this.duration = await this.getTrackDuration(trackPath);
-      
-      if (this.duration <= 0) {
-        console.warn(`[MusicPlayer] Could not get duration, using default 180s`);
-        this.duration = 180;
-      }
-      
-      console.log(`[MusicPlayer] Duration set to: ${this.duration}s`);
       
       if (this.progressInterval) {
         clearInterval(this.progressInterval);
         this.progressInterval = null;
       }
       
+      this.duration = await this.getTrackDuration(trackPath);
+      
       this.currentTrack = track;
       this.currentTime = 0;
       this.isPlaying = true;
       this.isPaused = false;
-      this.externalPlayerLaunched = false;
+      this.useExternalPlayer = false;
       
       this.emit('play', track);
       this.emit('progress', { 
@@ -114,12 +107,15 @@ class MusicPlayer extends EventEmitter {
         console.log('[MusicPlayer] Using SoundPlayer for WAV file');
         command = 'powershell';
         args = [
+          '-NoProfile',
           '-Command',
           `$player = New-Object Media.SoundPlayer '${trackPath}'; $player.PlaySync()`
         ];
+        this.useExternalPlayer = false;
       } else {
-        console.log('[MusicPlayer] Using default player for non-WAV file (external player)');
-        this.externalPlayerLaunched = true;
+        console.log('[MusicPlayer] Using default player for non-WAV file');
+        console.log('[MusicPlayer] Note: External player mode - progress will be simulated');
+        this.useExternalPlayer = true;
         command = 'cmd';
         args = [
           '/c',
@@ -127,15 +123,18 @@ class MusicPlayer extends EventEmitter {
         ];
       }
     } else if (platform === 'darwin') {
+      console.log('[MusicPlayer] Using afplay on macOS');
       command = 'afplay';
       args = [trackPath];
+      this.useExternalPlayer = false;
     } else {
+      console.log('[MusicPlayer] Using aplay on Linux');
       command = 'aplay';
       args = [trackPath];
+      this.useExternalPlayer = false;
     }
 
-    console.log(`[MusicPlayer] Command: ${command}`);
-    console.log(`[MusicPlayer] Args: ${args.join(' ')}`);
+    console.log(`[MusicPlayer] Command: ${command} ${args.join(' ')}`);
 
     try {
       this.audioProcess = spawn(command, args, {
@@ -159,11 +158,11 @@ class MusicPlayer extends EventEmitter {
 
       this.audioProcess.on('exit', (code, signal) => {
         console.log(`[MusicPlayer] Audio process exited with code: ${code}, signal: ${signal}`);
-        console.log(`[MusicPlayer] isPlaying: ${this.isPlaying}, isPaused: ${this.isPaused}, externalPlayer: ${this.externalPlayerLaunched}`);
+        console.log(`[MusicPlayer] isPlaying: ${this.isPlaying}, isPaused: ${this.isPaused}, useExternalPlayer: ${this.useExternalPlayer}`);
         
         this.audioProcess = null;
         
-        if (this.externalPlayerLaunched) {
+        if (this.useExternalPlayer) {
           console.log('[MusicPlayer] External player mode - ignoring process exit');
           return;
         }
@@ -199,11 +198,10 @@ class MusicPlayer extends EventEmitter {
       if (this.isPlaying && this.currentTrack && !this.isPaused) {
         this.currentTime += 1;
         
-        const progressPercent = this.duration > 0 
-          ? Math.round((this.currentTime / this.duration) * 100) 
-          : 0;
-        
         if (this.currentTime % 5 === 0 || this.currentTime === 1) {
+          const progressPercent = this.duration > 0 
+            ? Math.round((this.currentTime / this.duration) * 100) 
+            : 0;
           console.log(`[MusicPlayer] Progress: ${this.currentTime}/${this.duration}s (${progressPercent}%)`);
         }
         
@@ -235,7 +233,7 @@ class MusicPlayer extends EventEmitter {
         this.progressInterval = null;
       }
       
-      if (this.audioProcess && !this.externalPlayerLaunched) {
+      if (this.audioProcess && !this.useExternalPlayer) {
         try {
           this.audioProcess.kill();
         } catch (e) {
@@ -262,7 +260,7 @@ class MusicPlayer extends EventEmitter {
       this.progressInterval = null;
     }
     
-    if (this.audioProcess && !this.externalPlayerLaunched) {
+    if (this.audioProcess && !this.useExternalPlayer) {
       try {
         this.audioProcess.kill();
       } catch (e) {
@@ -271,7 +269,7 @@ class MusicPlayer extends EventEmitter {
       this.audioProcess = null;
     }
     
-    this.externalPlayerLaunched = false;
+    this.useExternalPlayer = false;
   }
 
   stop() {
@@ -292,7 +290,7 @@ class MusicPlayer extends EventEmitter {
       
       this.startProgressInterval();
       
-      if (!this.externalPlayerLaunched) {
+      if (!this.useExternalPlayer) {
         this.startAudioProcess(path.join(this.musicDir, this.currentTrack.filename));
       }
       

@@ -28,10 +28,29 @@
                         <p id="current-track-filename">-</p>
                     </div>
                     <div class="controls">
-                        <button id="btn-prev" class="control-btn" disabled>⏮️</button>
-                        <button id="btn-play-pause" class="control-btn play-btn" disabled>▶️</button>
-                        <button id="btn-next" class="control-btn" disabled>⏭️</button>
-                        <button id="btn-stop" class="control-btn" disabled>⏹️</button>
+                        <button id="btn-prev" class="control-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 6H4V18H6V6ZM8 12L18 6V18L8 12Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="btn-play-pause" class="control-btn play-btn" disabled>
+                            <svg id="play-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M8 5V19L19 12L8 5Z" fill="currentColor"/>
+                            </svg>
+                            <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 19H10V5H6V19ZM14 5V19H18V5H14Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="btn-next" class="control-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 6L16 12L6 18V6ZM18 6H20V18H18V6Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="btn-stop" class="control-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 6H18V18H6V6Z" fill="currentColor"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
 
@@ -67,7 +86,14 @@
         </main>
 
         <footer class="footer">
-            <p>直播间点歌系统 v1.0 | 后端状态: <span id="backend-status">检测中...</span></p>
+            <div class="footer-content">
+                <span class="app-info">🎵 直播间点歌系统</span>
+                <span class="version">v1.0.0</span>
+                <span class="separator">|</span>
+                <span class="author">by Live Music Player Team</span>
+                <span class="separator">|</span>
+                <span class="year">2026</span>
+            </div>
         </footer>
     </div>
 

@@ -8,7 +8,6 @@ class PlaylistManager {
     this.currentIndex = -1;
     this.availableTracks = [];
     this.refreshAvailableTracks();
-    console.log(`[PlaylistManager] Initialized with ${this.availableTracks.length} tracks in music directory: ${musicDir}`);
   }
 
   refreshAvailableTracks() {
@@ -27,6 +26,8 @@ class PlaylistManager {
           title: path.basename(filename, path.extname(filename)),
           duration: 0
         }));
+      
+      console.log(`Found ${this.availableTracks.length} tracks in music directory`);
     } catch (error) {
       console.error('Error refreshing available tracks:', error);
       this.availableTracks = [];
