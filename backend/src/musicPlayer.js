@@ -1,7 +1,7 @@
 const EventEmitter = require('events');
 const fs = require('fs');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, execSync } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const ffmpegStatic = require('ffmpeg-static');
 
@@ -18,7 +18,64 @@ class MusicPlayer extends EventEmitter {
     this.duration = 0;
     this.progressInterval = null;
     this.audioProcess = null;
-    this.useExternalPlayer = false;
+    this.ffplayPath = null;
+    this.initFFplay();
+  }
+
+  initFFplay() {
+    try {
+      const platform = process.platform;
+      let ffplayPath = null;
+      
+      try {
+        if (platform === 'win32') {
+          execSync('where ffplay', { stdio: 'ignore' });
+          ffplayPath = 'ffplay';
+        } else {
+          execSync('which ffplay', { stdio: 'ignore' });
+          ffplayPath = 'ffplay';
+        }
+        console.log('[MusicPlayer] Found ffplay in system PATH');
+      } catch (e) {
+        try {
+          const ffmpegDir = path.dirname(ffmpegStatic);
+          const ffplayCandidates = [
+            path.join(ffmpegDir, 'ffplay.exe'),
+            path.join(ffmpegDir, 'ffplay'),
+            path.join(path.dirname(ffmpegDir), 'ffplay.exe'),
+            path.join(path.dirname(ffmpegDir), 'ffplay')
+          ];
+          
+          for (const candidate of ffplayCandidates) {
+            if (fs.existsSync(candidate)) {
+              ffplayPath = candidate;
+              console.log(`[MusicPlayer] Found ffplay at: ${ffplayPath}`);
+              break;
+            }
+          }
+        } catch (e2) {
+          console.log('[MusicPlayer] Could not find ffplay in ffmpeg-static directory');
+        }
+      }
+      
+      this.ffplayPath = ffplayPath;
+      
+      if (ffplayPath) {
+        console.log('[MusicPlayer] FFplay is available - will use for audio playback');
+      } else {
+        console.warn('[MusicPlayer] ========================================');
+        console.warn('[MusicPlayer] WARNING: ffplay not found!');
+        console.warn('[MusicPlayer] ========================================');
+        console.warn('[MusicPlayer] Please install full FFmpeg (including ffplay) for audio playback:');
+        console.warn('[MusicPlayer] Windows: Download from https://www.gyan.dev/ffmpeg/builds/');
+        console.warn('[MusicPlayer] Mac: brew install ffmpeg');
+        console.warn('[MusicPlayer] Linux: sudo apt-get install ffmpeg');
+        console.warn('[MusicPlayer] ========================================');
+      }
+    } catch (error) {
+      console.error('[MusicPlayer] Error initializing ffplay:', error);
+      this.ffplayPath = null;
+    }
   }
 
   async getTrackDuration(trackPath) {
@@ -50,6 +107,12 @@ class MusicPlayer extends EventEmitter {
       return;
     }
 
+    if (!this.ffplayPath) {
+      console.error('[MusicPlayer] Cannot play: ffplay is not available');
+      this.emit('error', 'ffplay not found. Please install full FFmpeg package.');
+      return;
+    }
+
     try {
       console.log(`[MusicPlayer] ========================================`);
       console.log(`[MusicPlayer] Starting playback: ${track.filename}`);
@@ -66,7 +129,6 @@ class MusicPlayer extends EventEmitter {
       this.currentTime = 0;
       this.isPlaying = true;
       this.isPaused = false;
-      this.useExternalPlayer = false;
       
       this.emit('play', track);
       this.emit('progress', { 
@@ -94,95 +156,66 @@ class MusicPlayer extends EventEmitter {
       this.audioProcess = null;
     }
 
-    const platform = process.platform;
-    let command, args;
+    console.log(`[MusicPlayer] Starting ffplay: ${this.ffplayPath}`);
 
-    console.log(`[MusicPlayer] Starting audio process on platform: ${platform}`);
+    const args = [
+      '-nodisp',
+      '-autoexit',
+      '-hide_banner',
+      '-loglevel', 'error',
+      trackPath
+    ];
 
-    const ext = path.extname(trackPath).toLowerCase();
-    const isWav = ext === '.wav';
-
-    if (platform === 'win32') {
-      if (isWav) {
-        console.log('[MusicPlayer] Using SoundPlayer for WAV file');
-        command = 'powershell';
-        args = [
-          '-NoProfile',
-          '-Command',
-          `$player = New-Object Media.SoundPlayer '${trackPath}'; $player.PlaySync()`
-        ];
-        this.useExternalPlayer = false;
-      } else {
-        console.log('[MusicPlayer] Using default player for non-WAV file');
-        console.log('[MusicPlayer] Note: External player mode - progress will be simulated');
-        this.useExternalPlayer = true;
-        command = 'cmd';
-        args = [
-          '/c',
-          `start "" "${trackPath}"`
-        ];
-      }
-    } else if (platform === 'darwin') {
-      console.log('[MusicPlayer] Using afplay on macOS');
-      command = 'afplay';
-      args = [trackPath];
-      this.useExternalPlayer = false;
-    } else {
-      console.log('[MusicPlayer] Using aplay on Linux');
-      command = 'aplay';
-      args = [trackPath];
-      this.useExternalPlayer = false;
-    }
-
-    console.log(`[MusicPlayer] Command: ${command} ${args.join(' ')}`);
+    console.log(`[MusicPlayer] Command: ${this.ffplayPath} ${args.join(' ')}`);
 
     try {
-      this.audioProcess = spawn(command, args, {
+      this.audioProcess = spawn(this.ffplayPath, args, {
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: false
       });
 
       this.audioProcess.stdout.on('data', (data) => {
-        console.log(`[MusicPlayer] stdout: ${data.toString().trim()}`);
+        const output = data.toString().trim();
+        if (output) {
+          console.log(`[MusicPlayer] ffplay stdout: ${output}`);
+        }
       });
 
       this.audioProcess.stderr.on('data', (data) => {
-        console.log(`[MusicPlayer] stderr: ${data.toString().trim()}`);
+        const output = data.toString().trim();
+        if (output && !output.includes('Last message repeated')) {
+          console.log(`[MusicPlayer] ffplay stderr: ${output}`);
+        }
       });
 
       this.audioProcess.on('error', (error) => {
-        console.error('[MusicPlayer] Audio process error:', error);
+        console.error('[MusicPlayer] ffplay process error:', error);
         this.emit('error', 'Audio playback error: ' + error.message);
       });
 
       this.audioProcess.on('exit', (code, signal) => {
-        console.log(`[MusicPlayer] Audio process exited with code: ${code}, signal: ${signal}`);
-        console.log(`[MusicPlayer] isPlaying: ${this.isPlaying}, isPaused: ${this.isPaused}, useExternalPlayer: ${this.useExternalPlayer}`);
+        console.log(`[MusicPlayer] ffplay process exited with code: ${code}, signal: ${signal}`);
+        console.log(`[MusicPlayer] isPlaying: ${this.isPlaying}, isPaused: ${this.isPaused}`);
         
         this.audioProcess = null;
-        
-        if (this.useExternalPlayer) {
-          console.log('[MusicPlayer] External player mode - ignoring process exit');
-          return;
-        }
         
         if (this.isPlaying && !this.isPaused) {
           const timeRemaining = this.duration - this.currentTime;
           console.log(`[MusicPlayer] Time remaining: ${timeRemaining}s`);
           
           if (timeRemaining < 5 || this.currentTime >= this.duration - 1) {
-            console.log('[MusicPlayer] Track ended naturally (process exit)');
+            console.log('[MusicPlayer] Track ended naturally (ffplay exit)');
             this.emit('trackEnd');
           } else {
-            console.log('[MusicPlayer] Process exited but track not finished - may be paused or stopped');
+            console.log('[MusicPlayer] Process exited but track not finished - may be stopped externally');
           }
         }
       });
 
-      console.log('[MusicPlayer] Audio process started successfully');
+      console.log('[MusicPlayer] ffplay process started successfully');
     } catch (error) {
-      console.error('[MusicPlayer] Failed to start audio process:', error);
+      console.error('[MusicPlayer] Failed to start ffplay:', error);
       this.emit('error', 'Failed to start playback: ' + error.message);
     }
   }
@@ -233,7 +266,7 @@ class MusicPlayer extends EventEmitter {
         this.progressInterval = null;
       }
       
-      if (this.audioProcess && !this.useExternalPlayer) {
+      if (this.audioProcess) {
         try {
           this.audioProcess.kill();
         } catch (e) {
@@ -243,6 +276,7 @@ class MusicPlayer extends EventEmitter {
       }
       
       console.log(`[MusicPlayer] Paused at ${this.currentTime}s`);
+      console.log('[MusicPlayer] Note: ffplay does not support resume - will restart from beginning');
       this.emit('pause', {
         currentTime: this.currentTime,
         duration: this.duration,
@@ -260,7 +294,7 @@ class MusicPlayer extends EventEmitter {
       this.progressInterval = null;
     }
     
-    if (this.audioProcess && !this.useExternalPlayer) {
+    if (this.audioProcess) {
       try {
         this.audioProcess.kill();
       } catch (e) {
@@ -268,8 +302,6 @@ class MusicPlayer extends EventEmitter {
       }
       this.audioProcess = null;
     }
-    
-    this.useExternalPlayer = false;
   }
 
   stop() {
@@ -286,17 +318,16 @@ class MusicPlayer extends EventEmitter {
     console.log(`[MusicPlayer] resume() called. isPlaying: ${this.isPlaying}, isPaused: ${this.isPaused}`);
     
     if (this.isPaused && this.currentTrack) {
+      console.log('[MusicPlayer] Resuming - ffplay will restart from beginning');
       this.isPaused = false;
+      this.currentTime = 0;
       
       this.startProgressInterval();
+      this.startAudioProcess(path.join(this.musicDir, this.currentTrack.filename));
       
-      if (!this.useExternalPlayer) {
-        this.startAudioProcess(path.join(this.musicDir, this.currentTrack.filename));
-      }
-      
-      console.log(`[MusicPlayer] Resumed from ${this.currentTime}s`);
+      console.log(`[MusicPlayer] Resumed (restarting from beginning)`);
       this.emit('resume', {
-        currentTime: this.currentTime,
+        currentTime: 0,
         duration: this.duration,
         track: this.currentTrack
       });
@@ -309,7 +340,8 @@ class MusicPlayer extends EventEmitter {
       isPaused: this.isPaused,
       currentTrack: this.currentTrack,
       currentTime: this.currentTime,
-      duration: this.duration
+      duration: this.duration,
+      ffplayAvailable: !!this.ffplayPath
     };
   }
 }
