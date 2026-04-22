@@ -34,7 +34,6 @@ class MusicPlayerApp {
             statusIndicator: document.querySelector('.status-indicator'),
             statusText: document.querySelector('.status-text'),
             disconnectedBanner: document.getElementById('disconnected-banner'),
-            backendStatus: document.getElementById('backend-status'),
             
             currentTrackTitle: document.getElementById('current-track-title'),
             currentTrackFilename: document.getElementById('current-track-filename'),
@@ -125,32 +124,27 @@ class MusicPlayerApp {
     }
 
     updateConnectionStatus(status) {
-        const { statusIndicator, statusText, disconnectedBanner, backendStatus } = this.elements;
+        const { statusIndicator, statusText, disconnectedBanner } = this.elements;
         
         statusIndicator.className = 'status-indicator';
-        backendStatus.className = '';
 
         switch (status) {
             case 'connecting':
                 statusIndicator.classList.add('status-indicator');
                 statusText.textContent = '连接中...';
                 disconnectedBanner.classList.add('hidden');
-                backendStatus.textContent = '连接中...';
                 break;
             
             case 'connected':
                 statusIndicator.classList.add('connected');
                 statusText.textContent = '已连接';
                 disconnectedBanner.classList.add('hidden');
-                backendStatus.textContent = '在线';
                 break;
             
             case 'disconnected':
                 statusIndicator.classList.add('disconnected');
                 statusText.textContent = '已断开';
                 disconnectedBanner.classList.remove('hidden');
-                backendStatus.textContent = '离线';
-                backendStatus.classList.add('disconnected');
                 break;
         }
     }
