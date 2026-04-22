@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直播间点歌系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <h1>🎵 直播间点歌系统</h1>
+            <div id="connection-status" class="connection-status">
+                <span class="status-indicator"></span>
+                <span class="status-text">连接中...</span>
+            </div>
+        </header>
+
+        <div id="disconnected-banner" class="disconnected-banner hidden">
+            ⚠️ 与服务器连接已断开，请等待恢复...
+        </div>
+
+        <main class="main-content">
+            <div class="player-section">
+                <div class="now-playing">
+                    <div class="track-info">
+                        <h3 id="current-track-title">当前无播放</h3>
+                        <p id="current-track-filename">-</p>
+                    </div>
+                    <div class="controls">
+                        <button id="btn-prev" class="control-btn" disabled>⏮️</button>
+                        <button id="btn-play-pause" class="control-btn play-btn" disabled>▶️</button>
+                        <button id="btn-next" class="control-btn" disabled>⏭️</button>
+                        <button id="btn-stop" class="control-btn" disabled>⏹️</button>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-info">
+                        <span id="current-time">0:00</span>
+                        <span id="duration">0:00</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-wrapper">
+                <div class="section tracks-section">
+                    <h2>📚 曲目库</h2>
+                    <div id="tracks-list" class="track-list">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+
+                <div class="section playlist-section">
+                    <div class="playlist-header">
+                        <h2>🎶 播放列表</h2>
+                        <button id="btn-clear-playlist" class="small-btn" disabled>清空列表</button>
+                    </div>
+                    <div id="playlist" class="track-list">
+                        <div class="empty-playlist">播放列表为空</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>直播间点歌系统 v1.0 | 后端状态: <span id="backend-status">检测中...</span></p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
