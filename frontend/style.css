@@ -136,41 +136,85 @@ body {
 }
 
 .control-btn {
-    width: 50px;
-    height: 50px;
-    border: none;
+    width: 52px;
+    height: 52px;
+    border: 2px solid #e0e0e0;
     border-radius: 50%;
-    background: #f0f0f0;
+    background: linear-gradient(145deg, #ffffff 0%, #f8f8f8 100%);
     font-size: 1.2rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    position: relative;
+    overflow: hidden;
+}
+
+.control-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(145deg, rgba(255,255,255,0.8) 0%, transparent 50%);
+    border-radius: 50%;
+    pointer-events: none;
 }
 
 .control-btn:hover:not(:disabled) {
-    background: #667eea;
+    background: linear-gradient(145deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
     color: white;
-    transform: scale(1.1);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.control-btn:hover:not(:disabled)::before {
+    background: linear-gradient(145deg, rgba(255,255,255,0.3) 0%, transparent 50%);
+}
+
+.control-btn:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
 }
 
 .control-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+    filter: grayscale(0.5);
 }
 
 .control-btn.play-btn {
-    width: 60px;
-    height: 60px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(145deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
     color: white;
-    font-size: 1.5rem;
+    font-size: 1.6rem;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.35);
+}
+
+.control-btn.play-btn::before {
+    background: linear-gradient(145deg, rgba(255,255,255,0.25) 0%, transparent 50%);
 }
 
 .control-btn.play-btn:hover:not(:disabled) {
-    transform: scale(1.15);
-    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 30px rgba(102, 126, 234, 0.5);
+    border-color: #764ba2;
+}
+
+.control-btn.play-btn:active:not(:disabled) {
+    transform: translateY(0) scale(1.02);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.control-btn svg {
+    position: relative;
+    z-index: 1;
 }
 
 .progress-container {
@@ -287,8 +331,9 @@ body {
 }
 
 .track-item:hover {
-    background: #f0f0f0;
-    transform: translateX(5px);
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+    border-left: 3px solid #667eea;
+    padding-left: 12px;
 }
 
 .track-item.current {
