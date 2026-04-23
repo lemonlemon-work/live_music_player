@@ -88,6 +88,29 @@ class PlaylistManager {
     return this.playlist[this.currentIndex];
   }
 
+  getPreviousTrack() {
+    if (this.playlist.length === 0) {
+      return null;
+    }
+
+    if (this.currentIndex > 0) {
+      this.currentIndex--;
+    } else {
+      this.currentIndex = this.playlist.length - 1;
+    }
+
+    return this.playlist[this.currentIndex];
+  }
+
+  getTrackByPlaylistId(playlistId) {
+    const index = this.playlist.findIndex(t => t.playlistId === playlistId);
+    if (index !== -1) {
+      this.currentIndex = index;
+      return this.playlist[index];
+    }
+    return null;
+  }
+
   getCurrentTrack() {
     if (this.currentIndex >= 0 && this.currentIndex < this.playlist.length) {
       return this.playlist[this.currentIndex];

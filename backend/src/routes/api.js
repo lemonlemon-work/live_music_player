@@ -83,10 +83,16 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
 
   router.post('/player/play', (req, res) => {
     try {
-      const { trackId } = req.body;
+      const { trackId, playlistId } = req.body;
       
       let track;
-      if (trackId) {
+      
+      if (playlistId) {
+        track = playlistManager.getTrackByPlaylistId(playlistId);
+        if (!track) {
+          return res.status(404).json({ success: false, error: 'Playlist track not found' });
+        }
+      } else if (trackId) {
         track = playlistManager.getAvailableTracks().find(t => t.id === trackId);
         if (!track) {
           return res.status(404).json({ success: false, error: 'Track not found' });
@@ -105,6 +111,7 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
       }
 
       musicPlayer.play(track);
+      wsHandler.broadcastPlaylistUpdate();
       res.json({ success: true, data: { track } });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
@@ -149,6 +156,22 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
       musicPlayer.play(nextTrack);
       wsHandler.broadcastPlaylistUpdate();
       res.json({ success: true, data: { track: nextTrack } });
+    } catch (error) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  });
+
+  router.post('/player/prev', (req, res) => {
+    try {
+      const prevTrack = playlistManager.getPreviousTrack();
+      
+      if (!prevTrack) {
+        return res.status(400).json({ success: false, error: 'No previous track' });
+      }
+
+      musicPlayer.play(prevTrack);
+      wsHandler.broadcastPlaylistUpdate();
+      res.json({ success: true, data: { track: prevTrack } });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }

@@ -389,16 +389,21 @@ class MusicPlayerApp {
 
     async playPrev() {
         if (!this.state.isConnected) return;
-        
+
         try {
-            if (this.state.currentTime > 3) {
-                this.state.currentTime = 0;
-                this.updateProgressUI();
-            } else {
-                console.log('Previous track functionality not implemented');
-            }
+            await this.apiPost('/player/prev');
         } catch (error) {
             console.error('Failed to play previous:', error);
+        }
+    }
+
+    async playPlaylistTrack(playlistId) {
+        if (!this.state.isConnected) return;
+
+        try {
+            await this.apiPost('/player/play', { playlistId });
+        } catch (error) {
+            console.error('Failed to play playlist track:', error);
         }
     }
 
@@ -502,7 +507,7 @@ class MusicPlayerApp {
             const isCurrent = track.id === currentTrackId && this.state.isPlaying;
             return `
                 <div class="track-item ${isCurrent ? 'current' : ''}" data-playlist-id="${track.playlistId}">
-                    <div class="track-details">
+                    <div class="track-details" onclick="app.playPlaylistTrack(${track.playlistId})">
                         <div class="track-title">
                             ${isCurrent ? '🎵 ' : ''}${this.escapeHtml(track.title)}
                         </div>
