@@ -1,17 +1,17 @@
-const express = require('express');
-const http = require('http');
-const WebSocket = require('ws');
-const cors = require('cors');
-const path = require('path');
-const fs = require('fs');
-const apiRoutes = require('./routes/api');
-const WebSocketHandler = require('./websocketHandler');
-const MusicPlayer = require('./musicPlayer');
-const PlaylistManager = require('./playlistManager');
+import express from 'express';
+import { createServer } from 'http';
+import { WebSocketServer } from 'ws';
+import cors from 'cors';
+import * as path from 'path';
+import * as fs from 'fs';
+import createApiRouter from './routes/api';
+import WebSocketHandler from './websocketHandler';
+import MusicPlayer from './musicPlayer';
+import PlaylistManager from './playlistManager';
 
 const app = express();
-const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
+const server = createServer(app);
+const wss = new WebSocketServer({ server });
 
 app.use(cors());
 app.use(express.json());
@@ -28,17 +28,20 @@ const playlistManager = new PlaylistManager(MUSIC_DIR);
 const musicPlayer = new MusicPlayer(MUSIC_DIR);
 const wsHandler = new WebSocketHandler(wss, musicPlayer, playlistManager);
 
-app.use('/api', apiRoutes(playlistManager, musicPlayer, wsHandler));
+app.use('/api', createApiRouter(playlistManager, musicPlayer, wsHandler));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 musicPlayer.on('trackEnd', () => {
-  const nextTrack = playlistManager.getNextTrack();
-  if (nextTrack) {
-    musicPlayer.play(nextTrack);
-    wsHandler.broadcastPlaylistUpdate();
+  const nextPlaylistId = playlistManager.getNextPlaylistId();
+  if (nextPlaylistId !== null) {
+    const nextTrack = playlistManager.getTrackByPlaylistId(nextPlaylistId);
+    if (nextTrack) {
+      musicPlayer.play(nextTrack);
+      wsHandler.broadcastPlaylistUpdate();
+    }
   } else {
     musicPlayer.stop();
   }

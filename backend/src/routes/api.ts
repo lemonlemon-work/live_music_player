@@ -1,17 +1,49 @@
-const express = require('express');
-const router = express.Router();
+import { Router, Request, Response } from 'express';
+import type { PlaylistManager } from '../playlistManager';
+import type { MusicPlayer } from '../musicPlayer';
+import type { WebSocketHandler } from '../websocketHandler';
+import type { 
+  Track, 
+  PlayerStatus,
+  ApiResponse,
+  TracksResponse,
+  PlaylistResponse,
+  PlayRequest
+} from '../types';
 
-module.exports = (playlistManager, musicPlayer, wsHandler) => {
-  router.get('/tracks', (req, res) => {
+interface AddToPlaylistRequest extends Request {
+  body: {
+    trackId: number;
+  };
+}
+
+interface RemoveFromPlaylistRequest extends Request {
+  body: {
+    playlistId: number;
+  };
+}
+
+interface PlayRequestTyped extends Request {
+  body: PlayRequest;
+}
+
+export default function createApiRouter(
+  playlistManager: PlaylistManager,
+  musicPlayer: MusicPlayer,
+  wsHandler: WebSocketHandler
+): Router {
+  const router = Router();
+
+  router.get('/tracks', (req: Request, res: Response<ApiResponse<Track[]>>) => {
     try {
       const tracks = playlistManager.getAvailableTracks();
       res.json({ success: true, data: tracks });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.get('/playlist', (req, res) => {
+  router.get('/playlist', (req: Request, res: Response<ApiResponse<PlaylistResponse>>) => {
     try {
       const playlist = playlistManager.getPlaylist();
       const currentIndex = playlistManager.getCurrentIndex();
@@ -23,11 +55,11 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
         }
       });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/playlist/add', (req, res) => {
+  router.post('/playlist/add', (req: AddToPlaylistRequest, res: Response) => {
     try {
       const { trackId } = req.body;
       
@@ -44,11 +76,11 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
         res.status(400).json(result);
       }
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/playlist/remove', (req, res) => {
+  router.post('/playlist/remove', (req: RemoveFromPlaylistRequest, res: Response) => {
     try {
       const { playlistId } = req.body;
       
@@ -65,30 +97,30 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
         res.status(400).json(result);
       }
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/playlist/clear', (req, res) => {
+  router.post('/playlist/clear', (req: Request, res: Response) => {
     try {
       const result = playlistManager.clearPlaylist();
       wsHandler.broadcastPlaylistUpdate();
       res.json(result);
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.get('/player/status', (req, res) => {
+  router.get('/player/status', (req: Request, res: Response<ApiResponse<PlayerStatus>>) => {
     try {
       const status = musicPlayer.getStatus();
       res.json({ success: true, data: status });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/player/play', (req, res) => {
+  router.post('/player/play', (req: PlayRequestTyped, res: Response) => {
     try {
       const { playlistId, startTime } = req.body;
       
@@ -106,38 +138,38 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
       wsHandler.broadcastPlaylistUpdate();
       res.json({ success: true, data: { track, startTime: actualStartTime } });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/player/pause', (req, res) => {
+  router.post('/player/pause', (req: Request, res: Response) => {
     try {
       musicPlayer.pause();
       res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/player/resume', (req, res) => {
+  router.post('/player/resume', (req: Request, res: Response) => {
     try {
       musicPlayer.resume();
       res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.post('/player/stop', (req, res) => {
+  router.post('/player/stop', (req: Request, res: Response) => {
     try {
       musicPlayer.stop();
       res.json({ success: true });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
-  router.get('/status', (req, res) => {
+  router.get('/status', (req: Request, res: Response) => {
     try {
       const status = {
         player: musicPlayer.getStatus(),
@@ -148,9 +180,9 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
       };
       res.json({ success: true, data: status });
     } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(500).json({ success: false, error: (error as Error).message });
     }
   });
 
   return router;
-};
+}
