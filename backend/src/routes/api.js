@@ -90,31 +90,15 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
 
   router.post('/player/play', (req, res) => {
     try {
-      const { trackId, playlistId, startTime } = req.body;
+      const { playlistId, startTime } = req.body;
       
-      let track;
-      
-      if (playlistId) {
-        track = playlistManager.getTrackByPlaylistId(playlistId);
-        if (!track) {
-          return res.status(404).json({ success: false, error: 'Playlist track not found' });
-        }
-      } else if (trackId) {
-        track = playlistManager.getAvailableTracks().find(t => t.id === trackId);
-        if (!track) {
-          return res.status(404).json({ success: false, error: 'Track not found' });
-        }
-      } else {
-        const currentTrack = playlistManager.getCurrentTrack();
-        if (currentTrack) {
-          track = currentTrack;
-        } else {
-          track = playlistManager.getNextTrack();
-        }
+      if (!playlistId) {
+        return res.status(400).json({ success: false, error: 'playlistId is required' });
       }
-
+      
+      const track = playlistManager.getTrackByPlaylistId(playlistId);
       if (!track) {
-        return res.status(400).json({ success: false, error: 'No track to play' });
+        return res.status(404).json({ success: false, error: 'Playlist track not found' });
       }
 
       const actualStartTime = startTime && startTime > 0 ? startTime : 0;

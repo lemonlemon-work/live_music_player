@@ -10,6 +10,7 @@ class MusicPlayerApp {
         this.state = {
             isConnected: false,
             isPlaying: false,
+            isPaused: false,
             currentTrack: null,
             currentTime: 0,
             duration: 0,
@@ -233,6 +234,7 @@ class MusicPlayerApp {
         
         if (data.player) {
             this.state.isPlaying = data.player.isPlaying;
+            this.state.isPaused = data.player.isPaused;
             this.state.currentTrack = data.player.currentTrack;
             this.state.currentTime = data.player.currentTime;
             this.state.duration = data.player.duration;
@@ -246,6 +248,7 @@ class MusicPlayerApp {
     handleStatusUpdate(data) {
         if (data.player) {
             this.state.isPlaying = data.player.isPlaying;
+            this.state.isPaused = data.player.isPaused;
             this.state.currentTrack = data.player.currentTrack;
             this.state.currentTime = data.player.currentTime;
             this.state.duration = data.player.duration;
@@ -270,6 +273,7 @@ class MusicPlayerApp {
 
     handlePlay(data) {
         this.state.isPlaying = true;
+        this.state.isPaused = false;
         this.state.currentTrack = data.track;
         this.state.currentTime = data.currentTime;
         this.state.duration = data.duration;
@@ -279,6 +283,7 @@ class MusicPlayerApp {
 
     handlePause(data) {
         this.state.isPlaying = false;
+        this.state.isPaused = true;
         this.state.currentTime = data.currentTime;
         this.updatePlayerUI();
         this.renderPlaylist();
@@ -286,6 +291,7 @@ class MusicPlayerApp {
 
     handleResume(data) {
         this.state.isPlaying = true;
+        this.state.isPaused = false;
         this.state.currentTime = data.currentTime;
         this.updatePlayerUI();
         this.renderPlaylist();
@@ -293,6 +299,7 @@ class MusicPlayerApp {
 
     handleStop() {
         this.state.isPlaying = false;
+        this.state.isPaused = false;
         this.state.currentTrack = null;
         this.state.currentTime = 0;
         this.state.duration = 0;
@@ -309,6 +316,14 @@ class MusicPlayerApp {
     handleTrackEnd() {
         this.state.isPlaying = false;
         this.updatePlayerUI();
+        
+        if (this.state.isConnected && this.state.playlist.length > 0) {
+            const nextPlaylistId = this.getNextPlaylistId();
+            if (nextPlaylistId) {
+                this.apiPost('/player/play', { playlistId: nextPlaylistId })
+                    .catch(error => console.error('Failed to auto-play next track:', error));
+            }
+        }
     }
 
     handlePlaylistUpdate(data) {
@@ -375,6 +390,51 @@ class MusicPlayerApp {
         return response.json();
     }
 
+    getPlaylistTrackIndex(playlistId) {
+        return this.state.playlist.findIndex(t => t.playlistId === playlistId);
+    }
+
+    getPlaylistTrackById(playlistId) {
+        return this.state.playlist.find(t => t.playlistId === playlistId);
+    }
+
+    getCurrentPlaylistId() {
+        if (!this.state.currentTrack) return null;
+        
+        const trackInPlaylist = this.state.playlist.find(t => t.id === this.state.currentTrack.id);
+        return trackInPlaylist ? trackInPlaylist.playlistId : null;
+    }
+
+    getNextPlaylistId() {
+        if (this.state.playlist.length === 0) return null;
+
+        let nextIndex;
+        if (this.state.playlistCurrentIndex === -1) {
+            nextIndex = 0;
+        } else if (this.state.playlistCurrentIndex < this.state.playlist.length - 1) {
+            nextIndex = this.state.playlistCurrentIndex + 1;
+        } else {
+            nextIndex = 0;
+        }
+
+        return this.state.playlist[nextIndex]?.playlistId;
+    }
+
+    getPrevPlaylistId() {
+        if (this.state.playlist.length === 0) return null;
+
+        let prevIndex;
+        if (this.state.playlistCurrentIndex === -1) {
+            prevIndex = this.state.playlist.length - 1;
+        } else if (this.state.playlistCurrentIndex > 0) {
+            prevIndex = this.state.playlistCurrentIndex - 1;
+        } else {
+            prevIndex = this.state.playlist.length - 1;
+        }
+
+        return this.state.playlist[prevIndex]?.playlistId;
+    }
+
     async togglePlayPause() {
         if (!this.state.isConnected) return;
 
@@ -382,10 +442,26 @@ class MusicPlayerApp {
             if (this.state.isPlaying) {
                 await this.apiPost('/player/pause');
             } else {
-                if (this.state.currentTrack) {
+                if (this.state.isPaused) {
                     await this.apiPost('/player/resume');
                 } else {
-                    await this.apiPost('/player/play');
+                    let playlistId = null;
+                    
+                    if (this.state.playlist.length === 0) {
+                        console.error('No tracks in playlist to play');
+                        return;
+                    }
+
+                    const currentPlaylistId = this.getCurrentPlaylistId();
+                    if (currentPlaylistId) {
+                        playlistId = currentPlaylistId;
+                    } else {
+                        playlistId = this.state.playlist[0].playlistId;
+                    }
+
+                    if (playlistId) {
+                        await this.apiPost('/player/play', { playlistId });
+                    }
                 }
             }
         } catch (error) {
@@ -398,18 +474,9 @@ class MusicPlayerApp {
         if (this.state.playlist.length === 0) return;
 
         try {
-            let nextIndex;
-            if (this.state.playlistCurrentIndex === -1) {
-                nextIndex = 0;
-            } else if (this.state.playlistCurrentIndex < this.state.playlist.length - 1) {
-                nextIndex = this.state.playlistCurrentIndex + 1;
-            } else {
-                nextIndex = 0;
-            }
-
-            const nextTrack = this.state.playlist[nextIndex];
-            if (nextTrack) {
-                await this.apiPost('/player/play', { playlistId: nextTrack.playlistId });
+            const nextPlaylistId = this.getNextPlaylistId();
+            if (nextPlaylistId) {
+                await this.apiPost('/player/play', { playlistId: nextPlaylistId });
             }
         } catch (error) {
             console.error('Failed to play next:', error);
@@ -421,18 +488,9 @@ class MusicPlayerApp {
         if (this.state.playlist.length === 0) return;
 
         try {
-            let prevIndex;
-            if (this.state.playlistCurrentIndex === -1) {
-                prevIndex = this.state.playlist.length - 1;
-            } else if (this.state.playlistCurrentIndex > 0) {
-                prevIndex = this.state.playlistCurrentIndex - 1;
-            } else {
-                prevIndex = this.state.playlist.length - 1;
-            }
-
-            const prevTrack = this.state.playlist[prevIndex];
-            if (prevTrack) {
-                await this.apiPost('/player/play', { playlistId: prevTrack.playlistId });
+            const prevPlaylistId = this.getPrevPlaylistId();
+            if (prevPlaylistId) {
+                await this.apiPost('/player/play', { playlistId: prevPlaylistId });
             }
         } catch (error) {
             console.error('Failed to play previous:', error);
