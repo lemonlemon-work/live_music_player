@@ -174,7 +174,8 @@ class WebSocketHandler {
       type: 'playlist_update',
       data: {
         playlist: this.playlistManager.getPlaylist(),
-        currentTrack: this.playlistManager.getCurrentTrack()
+        currentTrack: this.playlistManager.getCurrentTrack(),
+        currentIndex: this.playlistManager.getCurrentIndex()
       }
     });
   }

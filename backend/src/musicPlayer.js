@@ -208,10 +208,7 @@ class MusicPlayer extends EventEmitter {
       this.isPlaying = true;
       this.isPaused = false;
       
-      this.emit('play', {
-        track: track,
-        currentTime: startTime
-      });
+      this.emit('play', track);
       this.emit('progress', { 
         currentTime: startTime, 
         duration: this.duration, 

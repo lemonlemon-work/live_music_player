@@ -328,6 +328,9 @@ class MusicPlayerApp {
 
     handlePlaylistUpdate(data) {
         this.state.playlist = data.playlist || [];
+        if (data.currentIndex !== undefined) {
+            this.state.playlistCurrentIndex = data.currentIndex;
+        }
         this.renderPlaylist();
     }
 
