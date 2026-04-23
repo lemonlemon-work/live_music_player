@@ -1,10 +1,18 @@
-export { 
+import { 
   Track, 
   PlayerStatus, 
   ApiResponse,
   PlaylistResponse,
   WebSocketMessage
 } from '../../../shared/types';
+
+export { 
+  Track, 
+  PlayerStatus, 
+  ApiResponse,
+  PlaylistResponse,
+  WebSocketMessage
+};
 
 export interface AppState {
   isConnected: boolean;

@@ -1,4 +1,4 @@
-export { 
+import { 
   Track, 
   PlayerStatus, 
   AddToPlaylistRequest, 
@@ -9,6 +9,18 @@ export {
   PlaylistResponse,
   WebSocketMessage
 } from '../../../shared/types';
+
+export { 
+  Track, 
+  PlayerStatus, 
+  AddToPlaylistRequest, 
+  RemoveFromPlaylistRequest,
+  PlayRequest,
+  ApiResponse,
+  TracksResponse,
+  PlaylistResponse,
+  WebSocketMessage
+};
 
 export interface FullStatusResponse {
   player: PlayerStatus;
