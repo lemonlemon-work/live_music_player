@@ -78,6 +78,14 @@ export interface WebSocketMessage {
   data?: unknown;
 }
 
+export function isHTMLButtonElement(element: HTMLElement | null): element is HTMLButtonElement {
+  return element !== null && element.tagName === 'BUTTON';
+}
+
+export function isSVGElement(element: HTMLElement | null): element is SVGElement {
+  return element !== null && element.namespaceURI === 'http://www.w3.org/2000/svg';
+}
+
 export interface PlayMessageData {
   track: Track;
   currentTime: number;

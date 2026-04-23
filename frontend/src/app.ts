@@ -69,14 +69,14 @@ class MusicPlayerApp {
       duration: document.getElementById('duration'),
       progressFill: document.getElementById('progress-fill'),
       
-      btnPrev: document.getElementById('btn-prev'),
-      btnPlayPause: document.getElementById('btn-play-pause'),
-      btnNext: document.getElementById('btn-next'),
-      btnStop: document.getElementById('btn-stop'),
-      btnClearPlaylist: document.getElementById('btn-clear-playlist'),
+      btnPrev: document.getElementById('btn-prev') as unknown as HTMLButtonElement | null,
+      btnPlayPause: document.getElementById('btn-play-pause') as unknown as HTMLButtonElement | null,
+      btnNext: document.getElementById('btn-next') as unknown as HTMLButtonElement | null,
+      btnStop: document.getElementById('btn-stop') as unknown as HTMLButtonElement | null,
+      btnClearPlaylist: document.getElementById('btn-clear-playlist') as unknown as HTMLButtonElement | null,
       
-      playIcon: document.getElementById('play-icon'),
-      pauseIcon: document.getElementById('pause-icon'),
+      playIcon: document.getElementById('play-icon') as unknown as SVGElement | null,
+      pauseIcon: document.getElementById('pause-icon') as unknown as SVGElement | null,
       
       tracksList: document.getElementById('tracks-list'),
       playlist: document.getElementById('playlist')
