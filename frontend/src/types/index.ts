@@ -3,7 +3,30 @@ import {
   PlayerStatus, 
   ApiResponse,
   PlaylistResponse,
-  WebSocketMessage
+  WebSocketMessage,
+  PlayMessageData,
+  PauseMessageData,
+  ProgressMessageData,
+  PlaylistUpdateMessageData,
+  InitMessageData,
+  ErrorMessageData,
+  HeartbeatMessageData,
+  HeartbeatAckMessageData,
+  PlayMessage,
+  PauseMessage,
+  ResumeMessage,
+  StopMessage,
+  ProgressMessage,
+  TrackEndMessage,
+  PlaylistUpdateMessage,
+  InitMessage,
+  ErrorMessage,
+  HeartbeatMessage,
+  HeartbeatAckMessage,
+  AddToPlaylistRequest,
+  RemoveFromPlaylistRequest,
+  PlayRequest,
+  TracksResponse
 } from '../../../shared/types';
 
 export { 
@@ -11,7 +34,30 @@ export {
   PlayerStatus, 
   ApiResponse,
   PlaylistResponse,
-  WebSocketMessage
+  WebSocketMessage,
+  PlayMessageData,
+  PauseMessageData,
+  ProgressMessageData,
+  PlaylistUpdateMessageData,
+  InitMessageData,
+  ErrorMessageData,
+  HeartbeatMessageData,
+  HeartbeatAckMessageData,
+  PlayMessage,
+  PauseMessage,
+  ResumeMessage,
+  StopMessage,
+  ProgressMessage,
+  TrackEndMessage,
+  PlaylistUpdateMessage,
+  InitMessage,
+  ErrorMessage,
+  HeartbeatMessage,
+  HeartbeatAckMessage,
+  AddToPlaylistRequest,
+  RemoveFromPlaylistRequest,
+  PlayRequest,
+  TracksResponse
 };
 
 export interface AppState {
@@ -57,36 +103,4 @@ export interface Elements {
   
   tracksList: HTMLElement | null;
   playlist: HTMLElement | null;
-}
-
-export interface PlayMessageData {
-  track: Track;
-  currentTime: number;
-  duration: number;
-}
-
-export interface PauseMessageData {
-  currentTime: number;
-  duration: number;
-  track: Track | null;
-}
-
-export interface ProgressMessageData {
-  currentTime: number;
-  duration: number;
-  track: Track | null;
-}
-
-export interface PlaylistUpdateMessageData {
-  playlist: Track[];
-  currentTrack: Track | null;
-  currentIndex: number;
-}
-
-export interface InitMessageData {
-  player: PlayerStatus;
-  playlist: Track[];
-  availableTracks: Track[];
-  playlistCurrentIndex?: number;
-  serverTime: number;
 }
