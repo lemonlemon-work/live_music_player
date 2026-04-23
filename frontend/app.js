@@ -266,18 +266,21 @@ class MusicPlayerApp {
         this.state.currentTime = data.currentTime;
         this.state.duration = data.duration;
         this.updatePlayerUI();
+        this.renderPlaylist();
     }
 
     handlePause(data) {
         this.state.isPlaying = false;
         this.state.currentTime = data.currentTime;
         this.updatePlayerUI();
+        this.renderPlaylist();
     }
 
     handleResume(data) {
         this.state.isPlaying = true;
         this.state.currentTime = data.currentTime;
         this.updatePlayerUI();
+        this.renderPlaylist();
     }
 
     handleStop() {
@@ -286,6 +289,7 @@ class MusicPlayerApp {
         this.state.currentTime = 0;
         this.state.duration = 0;
         this.updatePlayerUI();
+        this.renderPlaylist();
     }
 
     handleProgress(data) {
