@@ -1,7 +1,7 @@
 const EventEmitter = require('events');
 const fs = require('fs');
 const path = require('path');
-const { spawn, execSync, exec } = require('child_process');
+const { spawn, execSync } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
 const ffmpegStatic = require('ffmpeg-static');
 
@@ -19,7 +19,7 @@ class MusicPlayer extends EventEmitter {
     this.progressInterval = null;
     this.audioProcess = null;
     this.ffplayPath = null;
-    this.isBusy = false;
+    this.playId = 0;
     this.initFFplay();
   }
 
@@ -79,10 +79,10 @@ class MusicPlayer extends EventEmitter {
     }
   }
 
-  async forceKillProcess(process) {
-    if (!process) return;
+  async forceKillProcess(processObj) {
+    if (!processObj) return;
     
-    const pid = process.pid;
+    const pid = processObj.pid;
     console.log(`[MusicPlayer] Force killing process PID: ${pid}`);
     
     try {
@@ -90,13 +90,13 @@ class MusicPlayer extends EventEmitter {
         execSync(`taskkill /F /T /PID ${pid}`, { stdio: 'ignore' });
         console.log(`[MusicPlayer] Used taskkill to force terminate process ${pid}`);
       } else {
-        process.kill('SIGKILL');
+        processObj.kill('SIGKILL');
         console.log(`[MusicPlayer] Used SIGKILL to terminate process ${pid}`);
       }
     } catch (e) {
       console.log(`[MusicPlayer] Force kill failed, trying regular kill: ${e.message}`);
       try {
-        process.kill();
+        processObj.kill();
       } catch (e2) {
           console.log(`[MusicPlayer] Regular kill also failed: ${e2.message}`);
         }
@@ -151,8 +151,12 @@ class MusicPlayer extends EventEmitter {
   }
 
   async play(track) {
+    this.playId++;
+    const currentPlayId = this.playId;
+    
     console.log(`[MusicPlayer] ========================================`);
-    console.log(`[MusicPlayer] play() called. isBusy: ${this.isBusy}`);
+    console.log(`[MusicPlayer] play() called with playId: ${currentPlayId}`);
+    console.log(`[MusicPlayer] Track: ${track ? track.filename : 'null'}`);
     console.log(`[MusicPlayer] ========================================`);
     
     if (!track) {
@@ -160,43 +164,44 @@ class MusicPlayer extends EventEmitter {
       return;
     }
 
-    if (this.isBusy) {
-      console.log('[MusicPlayer] Player is busy, ignoring play request');
-      return;
-    }
-    
-    this.isBusy = true;
-
     const trackPath = path.join(this.musicDir, track.filename);
     
     if (!fs.existsSync(trackPath)) {
       console.error(`[MusicPlayer] Track not found: ${trackPath}`);
       this.emit('error', 'Track not found');
-      this.isBusy = false;
       return;
     }
 
     if (!this.ffplayPath) {
       console.error('[MusicPlayer] Cannot play: ffplay is not available');
       this.emit('error', 'ffplay not found. Please install full FFmpeg package.');
-      this.isBusy = false;
       return;
     }
 
     try {
-      console.log(`[MusicPlayer] ========================================`);
-      console.log(`[MusicPlayer] Starting playback: ${track.filename}`);
-      console.log(`[MusicPlayer] ========================================`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] ========================================`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] Starting playback: ${track.filename}`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] ========================================`);
       
-      console.log(`[MusicPlayer] Current isPlaying before stop: ${this.isPlaying}`);
-      console.log(`[MusicPlayer] Current audioProcess: ${this.audioProcess ? 'exists' : 'null'}`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] Current isPlaying before stop: ${this.isPlaying}`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] Current audioProcess: ${this.audioProcess ? 'exists' : 'null'}`);
       
       await this.stopCurrentPlayback();
       
-      console.log(`[MusicPlayer] After stopCurrentPlayback, isPlaying: ${this.isPlaying}`);
-      console.log(`[MusicPlayer] After stopCurrentPlayback, audioProcess: ${this.audioProcess ? 'exists' : 'null'}`);
+      if (this.playId !== currentPlayId) {
+        console.log(`[MusicPlayer] [playId ${currentPlayId}] New play request detected (current playId: ${this.playId}), aborting this request`);
+        return;
+      }
+      
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] After stopCurrentPlayback, isPlaying: ${this.isPlaying}`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] After stopCurrentPlayback, audioProcess: ${this.audioProcess ? 'exists' : 'null'}`);
       
       this.duration = await this.getTrackDuration(trackPath);
+      
+      if (this.playId !== currentPlayId) {
+        console.log(`[MusicPlayer] [playId ${currentPlayId}] New play request detected during getTrackDuration, aborting`);
+        return;
+      }
       
       this.currentTrack = track;
       this.currentTime = 0;
@@ -210,21 +215,19 @@ class MusicPlayer extends EventEmitter {
         track 
       });
 
-      this.startProgressInterval();
-      this.startAudioProcess(trackPath);
+      this.startProgressInterval(currentPlayId);
+      this.startAudioProcess(trackPath, currentPlayId);
       
-      this.isBusy = false;
-      console.log('[MusicPlayer] Playback started, isBusy set to false');
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] Playback started successfully`);
     } catch (error) {
       console.error('[MusicPlayer] Error playing track:', error);
       this.emit('error', error.message);
-      this.isBusy = false;
     }
   }
 
-  startAudioProcess(trackPath) {
-    console.log(`[MusicPlayer] startAudioProcess called`);
-    console.log(`[MusicPlayer] this.audioProcess before: ${this.audioProcess ? 'exists' : 'null'}`);
+  startAudioProcess(trackPath, currentPlayId) {
+    console.log(`[MusicPlayer] [playId ${currentPlayId}] startAudioProcess called`);
+    console.log(`[MusicPlayer] [playId ${currentPlayId}] this.audioProcess before: ${this.audioProcess ? 'exists' : 'null'}`);
     
     if (this.audioProcess) {
       console.log('[MusicPlayer] Audio process still exists in startAudioProcess - this should not happen!');
@@ -253,7 +256,7 @@ class MusicPlayer extends EventEmitter {
       });
       
       const newPid = this.audioProcess.pid;
-      console.log(`[MusicPlayer] New audio process started with PID: ${newPid}`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] New audio process started with PID: ${newPid}`);
 
       this.audioProcess.stdout.on('data', (data) => {
         const output = data.toString().trim();
@@ -277,6 +280,12 @@ class MusicPlayer extends EventEmitter {
       this.audioProcess.on('exit', (code, signal) => {
         console.log(`[MusicPlayer] ffplay process exited. PID: ${newPid}, code: ${code}, signal: ${signal}`);
         console.log(`[MusicPlayer] this.audioProcess: ${this.audioProcess ? 'exists' : 'null'}`);
+        console.log(`[MusicPlayer] currentPlayId: ${currentPlayId}, this.playId: ${this.playId}`);
+        
+        if (currentPlayId !== this.playId) {
+          console.log(`[MusicPlayer] This is an old play request (playId ${currentPlayId} vs current ${this.playId}) - ignoring exit event`);
+          return;
+        }
         
         if (this.audioProcess && this.audioProcess.pid === newPid) {
           console.log('[MusicPlayer] This is the current audio process exiting');
@@ -309,7 +318,7 @@ class MusicPlayer extends EventEmitter {
     }
   }
 
-  startProgressInterval() {
+  startProgressInterval(currentPlayId) {
     if (this.progressInterval) {
       clearInterval(this.progressInterval);
     }
@@ -317,12 +326,19 @@ class MusicPlayer extends EventEmitter {
     console.log('[MusicPlayer] Starting progress interval');
     
     this.progressInterval = setInterval(() => {
+      if (currentPlayId !== this.playId) {
+        console.log(`[MusicPlayer] Progress interval for old playId ${currentPlayId} detected, clearing interval`);
+        clearInterval(this.progressInterval);
+        this.progressInterval = null;
+        return;
+      }
+      
       if (this.isPlaying && this.currentTrack && !this.isPaused) {
         this.currentTime += 1;
         
         if (this.currentTime % 5 === 0 || this.currentTime === 1) {
           const progressPercent = this.duration > 0 
-            ? Math.round((this.currentTime / this.duration) * 100 
+            ? Math.round((this.currentTime / this.duration) * 100) 
             : 0;
           console.log(`[MusicPlayer] Progress: ${this.currentTime}/${this.duration}s (${progressPercent}%)`);
         }
@@ -389,7 +405,7 @@ class MusicPlayer extends EventEmitter {
   }
 
   stop() {
-    console.log(`[MusicPlayer] stop() called');
+    console.log(`[MusicPlayer] stop() called`);
     
     this.stopInternal();
     this.currentTime = 0;
@@ -406,15 +422,9 @@ class MusicPlayer extends EventEmitter {
       this.isPaused = false;
       this.currentTime = 0;
       
-      this.startProgressInterval();
-      this.startAudioProcess(path.join(this.musicDir, this.currentTrack.filename));
+      this.play(this.currentTrack);
       
       console.log(`[MusicPlayer] Resumed (restarting from beginning)`);
-      this.emit('resume', {
-        currentTime: 0,
-        duration: this.duration,
-        track: this.currentTrack
-      });
     }
   }
 
@@ -425,8 +435,7 @@ class MusicPlayer extends EventEmitter {
       currentTrack: this.currentTrack,
       currentTime: this.currentTime,
       duration: this.duration,
-      ffplayAvailable: !!this.ffplayPath,
-      isBusy: this.isBusy
+      ffplayAvailable: !!this.ffplayPath
     };
   }
 }
