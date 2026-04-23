@@ -767,7 +767,7 @@ class MusicPlayerApp {
   }
 
   private setButtonsEnabled(enabled: boolean): void {
-    const buttons: (HTMLElement | null)[] = [
+    const buttons: (HTMLButtonElement | null)[] = [
       this.elements.btnPrev,
       this.elements.btnPlayPause,
       this.elements.btnNext,
@@ -775,7 +775,7 @@ class MusicPlayerApp {
       this.elements.btnClearPlaylist
     ];
 
-    buttons.forEach((btn: HTMLElement | null) => {
+    buttons.forEach((btn: HTMLButtonElement | null) => {
       if (btn) {
         btn.disabled = !enabled;
       }

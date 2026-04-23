@@ -1,12 +1,14 @@
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import * as path from 'path';
-import { ChildProcessWithoutNullStreams, spawn, execSync } from 'child_process';
+import { ChildProcess, spawn, execSync } from 'child_process';
 import ffmpeg from 'fluent-ffmpeg';
 import ffmpegStatic from 'ffmpeg-static';
 import type { Track, PlayerStatus } from './types';
 
-ffmpeg.setFfmpegPath(ffmpegStatic);
+if (ffmpegStatic) {
+  ffmpeg.setFfmpegPath(ffmpegStatic);
+}
 
 declare module 'events' {
   interface EventEmitter {
@@ -35,7 +37,7 @@ export class MusicPlayer extends EventEmitter {
   private currentTime: number;
   private duration: number;
   private progressInterval: ReturnType<typeof setInterval> | null;
-  private audioProcess: ChildProcessWithoutNullStreams | null;
+  private audioProcess: ChildProcess | null;
   private ffplayPath: string | null;
   private playId: number;
 
@@ -69,24 +71,26 @@ export class MusicPlayer extends EventEmitter {
         }
         console.log('[MusicPlayer] Found ffplay in system PATH');
       } catch (e) {
-        try {
-          const ffmpegDir = path.dirname(ffmpegStatic);
-          const ffplayCandidates = [
-            path.join(ffmpegDir, 'ffplay.exe'),
-            path.join(ffmpegDir, 'ffplay'),
-            path.join(path.dirname(ffmpegDir), 'ffplay.exe'),
-            path.join(path.dirname(ffmpegDir), 'ffplay')
-          ];
-          
-          for (const candidate of ffplayCandidates) {
-            if (fs.existsSync(candidate)) {
-              ffplayPath = candidate;
-              console.log(`[MusicPlayer] Found ffplay at: ${ffplayPath}`);
-              break;
+        if (ffmpegStatic) {
+          try {
+            const ffmpegDir = path.dirname(ffmpegStatic);
+            const ffplayCandidates = [
+              path.join(ffmpegDir, 'ffplay.exe'),
+              path.join(ffmpegDir, 'ffplay'),
+              path.join(path.dirname(ffmpegDir), 'ffplay.exe'),
+              path.join(path.dirname(ffmpegDir), 'ffplay')
+            ];
+            
+            for (const candidate of ffplayCandidates) {
+              if (fs.existsSync(candidate)) {
+                ffplayPath = candidate;
+                console.log(`[MusicPlayer] Found ffplay at: ${ffplayPath}`);
+                break;
+              }
             }
+          } catch (e2) {
+            console.log('[MusicPlayer] Could not find ffplay in ffmpeg-static directory');
           }
-        } catch (e2) {
-          console.log('[MusicPlayer] Could not find ffplay in ffmpeg-static directory');
         }
       }
       
@@ -110,7 +114,7 @@ export class MusicPlayer extends EventEmitter {
     }
   }
 
-  private async forceKillProcess(processObj: ChildProcessWithoutNullStreams): Promise<void> {
+  private async forceKillProcess(processObj: ChildProcess): Promise<void> {
     const pid = processObj.pid;
     console.log(`[MusicPlayer] Force killing process PID: ${pid}`);
     
@@ -288,35 +292,37 @@ export class MusicPlayer extends EventEmitter {
         throw new Error('ffplayPath is null');
       }
 
-      this.audioProcess = spawn(this.ffplayPath, args, {
+      const process = spawn(this.ffplayPath, args, {
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: false
       });
       
-      const newPid = this.audioProcess.pid;
+      this.audioProcess = process;
+      
+      const newPid = process.pid;
       console.log(`[MusicPlayer] [playId ${currentPlayId}] New audio process started with PID: ${newPid}`);
 
-      this.audioProcess.stdout.on('data', (data: Buffer) => {
+      process.stdout.on('data', (data: Buffer) => {
         const output = data.toString().trim();
         if (output) {
           console.log(`[MusicPlayer] ffplay stdout: ${output}`);
         }
       });
 
-      this.audioProcess.stderr.on('data', (data: Buffer) => {
+      process.stderr.on('data', (data: Buffer) => {
         const output = data.toString().trim();
         if (output && !output.includes('Last message repeated')) {
           console.log(`[MusicPlayer] ffplay stderr: ${output}`);
         }
       });
 
-      this.audioProcess.on('error', (error: Error) => {
+      process.on('error', (error: Error) => {
         console.error('[MusicPlayer] ffplay process error:', error);
         this.emit('error', 'Audio playback error: ' + error.message);
       });
 
-      this.audioProcess.on('exit', (code: number | null, signal: string | null) => {
+      process.on('exit', (code: number | null, signal: string | null) => {
         console.log(`[MusicPlayer] ffplay process exited. PID: ${newPid}, code: ${code}, signal: ${signal}`);
         console.log(`[MusicPlayer] this.audioProcess: ${this.audioProcess ? 'exists' : 'null'}`);
         console.log(`[MusicPlayer] currentPlayId: ${currentPlayId}, this.playId: ${this.playId}`);

@@ -58,14 +58,14 @@ export interface Elements {
   duration: HTMLElement | null;
   progressFill: HTMLElement | null;
   
-  btnPrev: HTMLElement | null;
-  btnPlayPause: HTMLElement | null;
-  btnNext: HTMLElement | null;
-  btnStop: HTMLElement | null;
-  btnClearPlaylist: HTMLElement | null;
+  btnPrev: HTMLButtonElement | null;
+  btnPlayPause: HTMLButtonElement | null;
+  btnNext: HTMLButtonElement | null;
+  btnStop: HTMLButtonElement | null;
+  btnClearPlaylist: HTMLButtonElement | null;
   
-  playIcon: HTMLElement | null;
-  pauseIcon: HTMLElement | null;
+  playIcon: SVGElement | null;
+  pauseIcon: SVGElement | null;
   
   tracksList: HTMLElement | null;
   playlist: HTMLElement | null;
