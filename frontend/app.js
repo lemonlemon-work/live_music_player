@@ -15,6 +15,7 @@ class MusicPlayerApp {
             duration: 0,
             availableTracks: [],
             playlist: [],
+            playlistCurrentIndex: -1,
             isUIEnabled: true
         };
 
@@ -226,6 +227,9 @@ class MusicPlayerApp {
     handleInit(data) {
         this.state.availableTracks = data.availableTracks || [];
         this.state.playlist = data.playlist || [];
+        if (data.playlistCurrentIndex !== undefined) {
+            this.state.playlistCurrentIndex = data.playlistCurrentIndex;
+        }
         
         if (data.player) {
             this.state.isPlaying = data.player.isPlaying;
@@ -249,6 +253,10 @@ class MusicPlayerApp {
         
         if (data.playlist) {
             this.state.playlist = data.playlist;
+        }
+        
+        if (data.playlistCurrentIndex !== undefined) {
+            this.state.playlistCurrentIndex = data.playlistCurrentIndex;
         }
         
         if (data.availableTracks) {
@@ -322,15 +330,23 @@ class MusicPlayerApp {
             }
 
             if (playlistResponse.success) {
-                this.state.playlist = playlistResponse.data;
+                this.state.playlist = playlistResponse.data.tracks || playlistResponse.data;
+                if (playlistResponse.data.currentIndex !== undefined) {
+                    this.state.playlistCurrentIndex = playlistResponse.data.currentIndex;
+                }
                 this.renderPlaylist();
             }
 
-            if (statusResponse.success && statusResponse.data.player) {
-                this.state.isPlaying = statusResponse.data.player.isPlaying;
-                this.state.currentTrack = statusResponse.data.player.currentTrack;
-                this.state.currentTime = statusResponse.data.player.currentTime;
-                this.state.duration = statusResponse.data.player.duration;
+            if (statusResponse.success) {
+                if (statusResponse.data.player) {
+                    this.state.isPlaying = statusResponse.data.player.isPlaying;
+                    this.state.currentTrack = statusResponse.data.player.currentTrack;
+                    this.state.currentTime = statusResponse.data.player.currentTime;
+                    this.state.duration = statusResponse.data.player.duration;
+                }
+                if (statusResponse.data.playlistCurrentIndex !== undefined) {
+                    this.state.playlistCurrentIndex = statusResponse.data.playlistCurrentIndex;
+                }
                 this.updatePlayerUI();
             }
         } catch (error) {
@@ -379,9 +395,22 @@ class MusicPlayerApp {
 
     async playNext() {
         if (!this.state.isConnected) return;
+        if (this.state.playlist.length === 0) return;
 
         try {
-            await this.apiPost('/player/next');
+            let nextIndex;
+            if (this.state.playlistCurrentIndex === -1) {
+                nextIndex = 0;
+            } else if (this.state.playlistCurrentIndex < this.state.playlist.length - 1) {
+                nextIndex = this.state.playlistCurrentIndex + 1;
+            } else {
+                nextIndex = 0;
+            }
+
+            const nextTrack = this.state.playlist[nextIndex];
+            if (nextTrack) {
+                await this.apiPost('/player/play', { playlistId: nextTrack.playlistId });
+            }
         } catch (error) {
             console.error('Failed to play next:', error);
         }
@@ -389,9 +418,22 @@ class MusicPlayerApp {
 
     async playPrev() {
         if (!this.state.isConnected) return;
+        if (this.state.playlist.length === 0) return;
 
         try {
-            await this.apiPost('/player/prev');
+            let prevIndex;
+            if (this.state.playlistCurrentIndex === -1) {
+                prevIndex = this.state.playlist.length - 1;
+            } else if (this.state.playlistCurrentIndex > 0) {
+                prevIndex = this.state.playlistCurrentIndex - 1;
+            } else {
+                prevIndex = this.state.playlist.length - 1;
+            }
+
+            const prevTrack = this.state.playlist[prevIndex];
+            if (prevTrack) {
+                await this.apiPost('/player/play', { playlistId: prevTrack.playlistId });
+            }
         } catch (error) {
             console.error('Failed to play previous:', error);
         }

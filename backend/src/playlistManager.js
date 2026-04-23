@@ -118,6 +118,10 @@ class PlaylistManager {
     return null;
   }
 
+  getCurrentIndex() {
+    return this.currentIndex;
+  }
+
   setCurrentIndex(index) {
     if (index >= 0 && index < this.playlist.length) {
       this.currentIndex = index;

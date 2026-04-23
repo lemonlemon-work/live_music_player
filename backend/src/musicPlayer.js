@@ -150,12 +150,12 @@ class MusicPlayer extends EventEmitter {
     });
   }
 
-  async play(track) {
+  async play(track, startTime = 0) {
     this.playId++;
     const currentPlayId = this.playId;
     
     console.log(`[MusicPlayer] ========================================`);
-    console.log(`[MusicPlayer] play() called with playId: ${currentPlayId}`);
+    console.log(`[MusicPlayer] play() called with playId: ${currentPlayId}, startTime: ${startTime}s`);
     console.log(`[MusicPlayer] Track: ${track ? track.filename : 'null'}`);
     console.log(`[MusicPlayer] ========================================`);
     
@@ -180,7 +180,7 @@ class MusicPlayer extends EventEmitter {
 
     try {
       console.log(`[MusicPlayer] [playId ${currentPlayId}] ========================================`);
-      console.log(`[MusicPlayer] [playId ${currentPlayId}] Starting playback: ${track.filename}`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] Starting playback: ${track.filename} from ${startTime}s`);
       console.log(`[MusicPlayer] [playId ${currentPlayId}] ========================================`);
       
       console.log(`[MusicPlayer] [playId ${currentPlayId}] Current isPlaying before stop: ${this.isPlaying}`);
@@ -204,29 +204,32 @@ class MusicPlayer extends EventEmitter {
       }
       
       this.currentTrack = track;
-      this.currentTime = 0;
+      this.currentTime = startTime;
       this.isPlaying = true;
       this.isPaused = false;
       
-      this.emit('play', track);
+      this.emit('play', {
+        track: track,
+        currentTime: startTime
+      });
       this.emit('progress', { 
-        currentTime: 0, 
+        currentTime: startTime, 
         duration: this.duration, 
         track 
       });
 
       this.startProgressInterval(currentPlayId);
-      this.startAudioProcess(trackPath, currentPlayId);
+      this.startAudioProcess(trackPath, currentPlayId, startTime);
       
-      console.log(`[MusicPlayer] [playId ${currentPlayId}] Playback started successfully`);
+      console.log(`[MusicPlayer] [playId ${currentPlayId}] Playback started successfully from ${startTime}s`);
     } catch (error) {
       console.error('[MusicPlayer] Error playing track:', error);
       this.emit('error', error.message);
     }
   }
 
-  startAudioProcess(trackPath, currentPlayId) {
-    console.log(`[MusicPlayer] [playId ${currentPlayId}] startAudioProcess called`);
+  startAudioProcess(trackPath, currentPlayId, startTime = 0) {
+    console.log(`[MusicPlayer] [playId ${currentPlayId}] startAudioProcess called, startTime: ${startTime}s`);
     console.log(`[MusicPlayer] [playId ${currentPlayId}] this.audioProcess before: ${this.audioProcess ? 'exists' : 'null'}`);
     
     if (this.audioProcess) {
@@ -242,9 +245,15 @@ class MusicPlayer extends EventEmitter {
       '-nodisp',
       '-autoexit',
       '-hide_banner',
-      '-loglevel', 'error',
-      trackPath
+      '-loglevel', 'error'
     ];
+
+    if (startTime > 0) {
+      args.push('-ss', startTime.toString());
+      console.log(`[MusicPlayer] Adding -ss parameter to start from ${startTime}s`);
+    }
+
+    args.push(trackPath);
 
     console.log(`[MusicPlayer] Command: ${this.ffplayPath} ${args.join(' ')}`);
 
@@ -372,13 +381,12 @@ class MusicPlayer extends EventEmitter {
       }
       
       if (this.audioProcess) {
-        console.log('[MusicPlayer] Pausing - killing ffplay process');
+        console.log(`[MusicPlayer] Pausing - killing ffplay process, currentTime: ${this.currentTime}s`);
         this.forceKillProcess(this.audioProcess);
         this.audioProcess = null;
       }
       
-      console.log(`[MusicPlayer] Paused at ${this.currentTime}s`);
-      console.log('[MusicPlayer] Note: ffplay does not support resume - will restart from beginning');
+      console.log(`[MusicPlayer] Paused at ${this.currentTime}s - will resume from here`);
       this.emit('pause', {
         currentTime: this.currentTime,
         duration: this.duration,
@@ -418,13 +426,12 @@ class MusicPlayer extends EventEmitter {
     console.log(`[MusicPlayer] resume() called. isPlaying: ${this.isPlaying}, isPaused: ${this.isPaused}`);
     
     if (this.isPaused && this.currentTrack) {
-      console.log('[MusicPlayer] Resuming - ffplay will restart from beginning');
+      console.log(`[MusicPlayer] Resuming from ${this.currentTime}s using -ss parameter`);
       this.isPaused = false;
-      this.currentTime = 0;
       
-      this.play(this.currentTrack);
+      this.play(this.currentTrack, this.currentTime);
       
-      console.log(`[MusicPlayer] Resumed (restarting from beginning)`);
+      console.log(`[MusicPlayer] Resumed from ${this.currentTime}s`);
     }
   }
 

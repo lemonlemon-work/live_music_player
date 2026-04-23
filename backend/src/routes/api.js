@@ -14,7 +14,14 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
   router.get('/playlist', (req, res) => {
     try {
       const playlist = playlistManager.getPlaylist();
-      res.json({ success: true, data: playlist });
+      const currentIndex = playlistManager.getCurrentIndex();
+      res.json({ 
+        success: true, 
+        data: {
+          tracks: playlist,
+          currentIndex: currentIndex
+        }
+      });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }
@@ -83,7 +90,7 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
 
   router.post('/player/play', (req, res) => {
     try {
-      const { trackId, playlistId } = req.body;
+      const { trackId, playlistId, startTime } = req.body;
       
       let track;
       
@@ -110,9 +117,10 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
         return res.status(400).json({ success: false, error: 'No track to play' });
       }
 
-      musicPlayer.play(track);
+      const actualStartTime = startTime && startTime > 0 ? startTime : 0;
+      musicPlayer.play(track, actualStartTime);
       wsHandler.broadcastPlaylistUpdate();
-      res.json({ success: true, data: { track } });
+      res.json({ success: true, data: { track, startTime: actualStartTime } });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
     }
@@ -145,43 +153,12 @@ module.exports = (playlistManager, musicPlayer, wsHandler) => {
     }
   });
 
-  router.post('/player/next', (req, res) => {
-    try {
-      const nextTrack = playlistManager.getNextTrack();
-      
-      if (!nextTrack) {
-        return res.status(400).json({ success: false, error: 'No next track' });
-      }
-
-      musicPlayer.play(nextTrack);
-      wsHandler.broadcastPlaylistUpdate();
-      res.json({ success: true, data: { track: nextTrack } });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
-    }
-  });
-
-  router.post('/player/prev', (req, res) => {
-    try {
-      const prevTrack = playlistManager.getPreviousTrack();
-      
-      if (!prevTrack) {
-        return res.status(400).json({ success: false, error: 'No previous track' });
-      }
-
-      musicPlayer.play(prevTrack);
-      wsHandler.broadcastPlaylistUpdate();
-      res.json({ success: true, data: { track: prevTrack } });
-    } catch (error) {
-      res.status(500).json({ success: false, error: error.message });
-    }
-  });
-
   router.get('/status', (req, res) => {
     try {
       const status = {
         player: musicPlayer.getStatus(),
         playlist: playlistManager.getPlaylist(),
+        playlistCurrentIndex: playlistManager.getCurrentIndex(),
         availableTracks: playlistManager.getAvailableTracks(),
         connectedClients: wsHandler.getClientCount()
       };
