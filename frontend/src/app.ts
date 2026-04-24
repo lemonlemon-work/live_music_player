@@ -22,14 +22,16 @@ class MusicPlayerApp {
   private reconnectTimer: ReturnType<typeof setTimeout> | null;
   private wsConnecting: boolean;
   private elements: Elements;
+  private lastHeartbeatAck: number;
 
   constructor() {
     this.config = {
       apiBaseUrl: 'http://localhost:3000/api',
       wsUrl: 'ws://localhost:3000',
       reconnectInterval: 5000,
-      heartbeatInterval: 25000
+      heartbeatInterval: 5000
     };
+    this.lastHeartbeatAck = 0;
 
     this.state = {
       isConnected: false,
@@ -151,6 +153,7 @@ class MusicPlayerApp {
     this.state.isConnected = true;
     this.updateConnectionStatus('connected');
     this.enableUI();
+    this.lastHeartbeatAck = Date.now();
     this.startHeartbeat();
     this.loadInitialData();
   }
@@ -220,6 +223,18 @@ class MusicPlayerApp {
   private startHeartbeat(): void {
     this.stopHeartbeat();
     this.heartbeatTimer = setInterval(() => {
+      const now = Date.now();
+      const timeout = this.config.heartbeatInterval * 3;
+      
+      if (now - this.lastHeartbeatAck > timeout) {
+        console.log('Heartbeat timeout, disconnecting...');
+        if (this.ws) {
+          this.ws.close();
+        }
+        this.onDisconnected();
+        return;
+      }
+      
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
           type: 'heartbeat',
@@ -257,6 +272,7 @@ class MusicPlayerApp {
           this.handleInit(message.data as InitMessageData);
           break;
         case 'heartbeat_ack':
+          this.lastHeartbeatAck = Date.now();
           break;
         case 'status':
           this.handleStatusUpdate(message.data as { 
