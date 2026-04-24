@@ -23,6 +23,8 @@ class MusicPlayerApp {
   private wsConnecting: boolean;
   private elements: Elements;
   private heartbeatTimeoutTimer: ReturnType<typeof setTimeout> | null;
+  private isFirstConnection: boolean;
+  private hasEverConnected: boolean;
 
   constructor() {
     this.config = {
@@ -32,6 +34,8 @@ class MusicPlayerApp {
       heartbeatInterval: 2000
     };
     this.heartbeatTimeoutTimer = null;
+    this.isFirstConnection = true;
+    this.hasEverConnected = false;
 
     this.state = {
       isConnected: false,
@@ -151,6 +155,8 @@ class MusicPlayerApp {
 
   private onConnected(): void {
     this.state.isConnected = true;
+    this.hasEverConnected = true;
+    this.isFirstConnection = false;
     this.updateConnectionStatus('connected');
     this.enableUI();
     this.startHeartbeat();
@@ -171,9 +177,6 @@ class MusicPlayerApp {
     if (statusIndicator) {
       statusIndicator.className = 'status-indicator';
     }
-    if (disconnectedBanner) {
-      disconnectedBanner.className = 'disconnected-banner';
-    }
 
     switch (status) {
       case 'connecting':
@@ -181,10 +184,19 @@ class MusicPlayerApp {
           statusText.textContent = '连接中...';
         }
         if (disconnectedBanner) {
-          this.showBanner(disconnectedBanner, 'connecting');
-        }
-        if (statusMessage) {
-          statusMessage.textContent = '正在连接服务器，请稍候...';
+          if (this.isFirstConnection) {
+            this.showBanner(disconnectedBanner, 'connecting');
+            if (statusMessage) {
+              statusMessage.textContent = '正在连接服务器，请稍候...';
+            }
+          } else {
+            if (!disconnectedBanner.classList.contains('show')) {
+              this.showBanner(disconnectedBanner, 'disconnected');
+            }
+            if (statusMessage) {
+              statusMessage.textContent = '与服务器连接已断开，正在尝试重连...';
+            }
+          }
         }
         break;
       
@@ -201,17 +213,31 @@ class MusicPlayerApp {
         break;
       
       case 'disconnected':
-        if (statusIndicator) {
-          statusIndicator.classList.add('disconnected');
-        }
         if (statusText) {
           statusText.textContent = '连接中...';
         }
         if (disconnectedBanner) {
-          this.showBanner(disconnectedBanner, 'disconnected');
-        }
-        if (statusMessage) {
-          statusMessage.textContent = '与服务器连接已断开，正在尝试重连...';
+          const currentType = disconnectedBanner.classList.contains('connecting') ? 'connecting' : 'disconnected';
+          const targetType = this.isFirstConnection ? 'connecting' : 'disconnected';
+          
+          if (!disconnectedBanner.classList.contains('show') || currentType !== targetType) {
+            if (disconnectedBanner.classList.contains('show')) {
+              this.hideBanner(disconnectedBanner);
+              setTimeout(() => {
+                this.showBanner(disconnectedBanner, targetType);
+              }, 350);
+            } else {
+              this.showBanner(disconnectedBanner, targetType);
+            }
+          }
+          
+          if (statusMessage) {
+            if (this.isFirstConnection) {
+              statusMessage.textContent = '正在连接服务器，请稍候...';
+            } else {
+              statusMessage.textContent = '与服务器连接已断开，正在尝试重连...';
+            }
+          }
         }
         break;
     }
@@ -233,16 +259,19 @@ class MusicPlayerApp {
 
   private startHeartbeat(): void {
     this.stopHeartbeat();
-    this.heartbeatTimer = setInterval(() => {
+    
+    const sendHeartbeat = () => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
           type: 'heartbeat',
           data: { timestamp: Date.now() }
         }));
-        
         this.startHeartbeatTimeout();
       }
-    }, this.config.heartbeatInterval);
+    };
+    
+    sendHeartbeat();
+    this.heartbeatTimer = setInterval(sendHeartbeat, this.config.heartbeatInterval);
   }
 
   private startHeartbeatTimeout(): void {
