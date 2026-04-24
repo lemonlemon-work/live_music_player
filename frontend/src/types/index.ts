@@ -27,7 +27,7 @@ import {
   RemoveFromPlaylistRequest,
   PlayRequest,
   TracksResponse
-} from '../../../shared/types';
+} from '../../../types';
 
 export { 
   Track, 

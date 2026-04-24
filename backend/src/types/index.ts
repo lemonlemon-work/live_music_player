@@ -28,7 +28,7 @@ import {
   ErrorMessage,
   HeartbeatMessage,
   HeartbeatAckMessage
-} from '../../../shared/types';
+} from '../../../types';
 
 export { 
   Track, 
