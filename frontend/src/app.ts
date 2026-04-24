@@ -22,7 +22,7 @@ class MusicPlayerApp {
   private reconnectTimer: ReturnType<typeof setTimeout> | null;
   private wsConnecting: boolean;
   private elements: Elements;
-  private lastHeartbeatAck: number;
+  private heartbeatTimeoutTimer: ReturnType<typeof setTimeout> | null;
 
   constructor() {
     this.config = {
@@ -31,7 +31,7 @@ class MusicPlayerApp {
       reconnectInterval: 5000,
       heartbeatInterval: 2000
     };
-    this.lastHeartbeatAck = 0;
+    this.heartbeatTimeoutTimer = null;
 
     this.state = {
       isConnected: false,
@@ -153,7 +153,6 @@ class MusicPlayerApp {
     this.state.isConnected = true;
     this.updateConnectionStatus('connected');
     this.enableUI();
-    this.lastHeartbeatAck = Date.now();
     this.startHeartbeat();
     this.loadInitialData();
   }
@@ -235,28 +234,37 @@ class MusicPlayerApp {
   private startHeartbeat(): void {
     this.stopHeartbeat();
     this.heartbeatTimer = setInterval(() => {
-      const now = Date.now();
-      const timeout = this.config.heartbeatInterval * 1.5;
-      
-      if (now - this.lastHeartbeatAck > timeout) {
-        console.log('Heartbeat timeout, disconnecting...');
-        if (this.ws) {
-          this.ws.close();
-        }
-        this.onDisconnected();
-        return;
-      }
-      
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify({
           type: 'heartbeat',
           data: { timestamp: Date.now() }
         }));
+        
+        this.startHeartbeatTimeout();
       }
     }, this.config.heartbeatInterval);
   }
 
+  private startHeartbeatTimeout(): void {
+    this.stopHeartbeatTimeout();
+    this.heartbeatTimeoutTimer = setTimeout(() => {
+      console.log('Heartbeat timeout, disconnecting...');
+      if (this.ws) {
+        this.ws.close();
+      }
+      this.onDisconnected();
+    }, this.config.heartbeatInterval * 1.5);
+  }
+
+  private stopHeartbeatTimeout(): void {
+    if (this.heartbeatTimeoutTimer) {
+      clearTimeout(this.heartbeatTimeoutTimer);
+      this.heartbeatTimeoutTimer = null;
+    }
+  }
+
   private stopHeartbeat(): void {
+    this.stopHeartbeatTimeout();
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
@@ -284,7 +292,7 @@ class MusicPlayerApp {
           this.handleInit(message.data as InitMessageData);
           break;
         case 'heartbeat_ack':
-          this.lastHeartbeatAck = Date.now();
+          this.stopHeartbeatTimeout();
           break;
         case 'status':
           this.handleStatusUpdate(message.data as { 
