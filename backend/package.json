@@ -2,11 +2,11 @@
   "name": "live-music-player-backend",
   "version": "1.0.0",
   "description": "Backend for live music player with WebSocket streaming",
-  "main": "dist/backend/src/server.js",
+  "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/backend/src/server.js",
-    "dev": "tsc -w & nodemon dist/backend/src/server.js",
+    "start": "node dist/server.js",
+    "dev": "tsc -w & nodemon dist/server.js",
     "build:watch": "tsc -w"
   },
   "keywords": ["music", "player", "websocket", "streaming", "typescript"],
