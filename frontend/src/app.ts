@@ -22,7 +22,8 @@ class MusicPlayerApp {
   private reconnectTimer: ReturnType<typeof setTimeout> | null;
   private wsConnecting: boolean;
   private elements: Elements;
-  private heartbeatTimeoutTimer: ReturnType<typeof setTimeout> | null;
+  private lastMessageTime: number;
+  private connectionMonitorTimer: ReturnType<typeof setInterval> | null;
   private isFirstConnection: boolean;
   private hasEverConnected: boolean;
 
@@ -33,7 +34,8 @@ class MusicPlayerApp {
       reconnectInterval: 5000,
       heartbeatInterval: 2000
     };
-    this.heartbeatTimeoutTimer = null;
+    this.lastMessageTime = 0;
+    this.connectionMonitorTimer = null;
     this.isFirstConnection = true;
     this.hasEverConnected = false;
 
@@ -160,6 +162,7 @@ class MusicPlayerApp {
     this.updateConnectionStatus('connected');
     this.enableUI();
     this.startHeartbeat();
+    this.startConnectionMonitor();
     this.loadInitialData();
   }
 
@@ -168,6 +171,7 @@ class MusicPlayerApp {
     this.updateConnectionStatus('disconnected');
     this.disableUI();
     this.stopHeartbeat();
+    this.stopConnectionMonitor();
     this.scheduleReconnect();
   }
 
@@ -266,7 +270,6 @@ class MusicPlayerApp {
           type: 'heartbeat',
           data: { timestamp: Date.now() }
         }));
-        this.startHeartbeatTimeout();
       }
     };
     
@@ -274,29 +277,34 @@ class MusicPlayerApp {
     this.heartbeatTimer = setInterval(sendHeartbeat, this.config.heartbeatInterval);
   }
 
-  private startHeartbeatTimeout(): void {
-    this.stopHeartbeatTimeout();
-    this.heartbeatTimeoutTimer = setTimeout(() => {
-      console.log('Heartbeat timeout, disconnecting...');
-      if (this.ws) {
-        this.ws.close();
-      }
-      this.onDisconnected();
-    }, this.config.heartbeatInterval * 1.5);
-  }
-
-  private stopHeartbeatTimeout(): void {
-    if (this.heartbeatTimeoutTimer) {
-      clearTimeout(this.heartbeatTimeoutTimer);
-      this.heartbeatTimeoutTimer = null;
-    }
-  }
-
   private stopHeartbeat(): void {
-    this.stopHeartbeatTimeout();
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
+    }
+  }
+
+  private startConnectionMonitor(): void {
+    this.stopConnectionMonitor();
+    this.lastMessageTime = Date.now();
+    
+    const timeout = this.config.heartbeatInterval * 1.5;
+    this.connectionMonitorTimer = setInterval(() => {
+      const now = Date.now();
+      if (now - this.lastMessageTime > timeout) {
+        console.log('Connection monitor timeout, disconnecting...');
+        if (this.ws) {
+          this.ws.close();
+        }
+        this.onDisconnected();
+      }
+    }, this.config.heartbeatInterval);
+  }
+
+  private stopConnectionMonitor(): void {
+    if (this.connectionMonitorTimer) {
+      clearInterval(this.connectionMonitorTimer);
+      this.connectionMonitorTimer = null;
     }
   }
 
@@ -312,6 +320,8 @@ class MusicPlayerApp {
   }
 
   private handleMessage(data: string): void {
+    this.lastMessageTime = Date.now();
+    
     try {
       const message = JSON.parse(data) as WebSocketMessage;
       console.log('Received message:', message.type);
@@ -321,7 +331,6 @@ class MusicPlayerApp {
           this.handleInit(message.data as InitMessageData);
           break;
         case 'heartbeat_ack':
-          this.stopHeartbeatTimeout();
           break;
         case 'status':
           this.handleStatusUpdate(message.data as { 

@@ -55,9 +55,22 @@ server.listen(PORT, () => {
 
 process.on('SIGINT', () => {
   console.log('\nShutting down server...');
+  
   musicPlayer.stop();
+  
+  wsHandler.stop();
+  
+  wss.close(() => {
+    console.log('WebSocket server closed');
+  });
+  
   server.close(() => {
     console.log('Server closed');
     process.exit(0);
   });
+  
+  setTimeout(() => {
+    console.log('Force shutting down...');
+    process.exit(1);
+  }, 2000);
 });
