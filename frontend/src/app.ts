@@ -29,7 +29,7 @@ class MusicPlayerApp {
       apiBaseUrl: 'http://localhost:3000/api',
       wsUrl: 'ws://localhost:3000',
       reconnectInterval: 5000,
-      heartbeatInterval: 5000
+      heartbeatInterval: 2000
     };
     this.lastHeartbeatAck = 0;
 
@@ -182,8 +182,7 @@ class MusicPlayerApp {
           statusText.textContent = '连接中...';
         }
         if (disconnectedBanner) {
-          disconnectedBanner.classList.remove('hidden');
-          disconnectedBanner.classList.add('connecting');
+          this.showBanner(disconnectedBanner, 'connecting');
         }
         if (statusMessage) {
           statusMessage.textContent = '正在连接服务器，请稍候...';
@@ -198,7 +197,7 @@ class MusicPlayerApp {
           statusText.textContent = '已连接';
         }
         if (disconnectedBanner) {
-          disconnectedBanner.classList.add('hidden');
+          this.hideBanner(disconnectedBanner);
         }
         break;
       
@@ -207,24 +206,37 @@ class MusicPlayerApp {
           statusIndicator.classList.add('disconnected');
         }
         if (statusText) {
-          statusText.textContent = '已断开';
+          statusText.textContent = '连接中...';
         }
         if (disconnectedBanner) {
-          disconnectedBanner.classList.remove('hidden');
-          disconnectedBanner.classList.add('disconnected');
+          this.showBanner(disconnectedBanner, 'disconnected');
         }
         if (statusMessage) {
-          statusMessage.textContent = '与服务器连接已断开，请等待恢复...';
+          statusMessage.textContent = '与服务器连接已断开，正在尝试重连...';
         }
         break;
     }
+  }
+
+  private showBanner(element: HTMLElement, type: 'connecting' | 'disconnected'): void {
+    element.classList.add(type);
+    element.classList.remove('hidden');
+    void element.offsetWidth;
+    element.classList.add('show');
+  }
+
+  private hideBanner(element: HTMLElement): void {
+    element.classList.remove('show');
+    setTimeout(() => {
+      element.classList.add('hidden');
+    }, 300);
   }
 
   private startHeartbeat(): void {
     this.stopHeartbeat();
     this.heartbeatTimer = setInterval(() => {
       const now = Date.now();
-      const timeout = this.config.heartbeatInterval * 3;
+      const timeout = this.config.heartbeatInterval * 1.5;
       
       if (now - this.lastHeartbeatAck > timeout) {
         console.log('Heartbeat timeout, disconnecting...');

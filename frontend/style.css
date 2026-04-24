@@ -74,20 +74,37 @@ body {
 
 .disconnected-banner {
     color: white;
-    padding: 15px;
+    padding: 0 15px;
     border-radius: 10px;
     text-align: center;
     font-weight: 600;
+    margin-bottom: 0;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out, padding 0.3s ease-out, margin-bottom 0.3s ease-out, opacity 0.3s ease-out;
+}
+
+.disconnected-banner.show {
+    max-height: 100px;
+    padding: 15px;
     margin-bottom: 20px;
+    opacity: 1;
 }
 
 .disconnected-banner.connecting {
     background: #17a2b8;
+}
+
+.disconnected-banner.connecting.show {
     animation: pulse 1.5s infinite;
 }
 
 .disconnected-banner.disconnected {
     background: #dc3545;
+}
+
+.disconnected-banner.disconnected.show {
     animation: shake 0.5s ease-in-out;
 }
 
