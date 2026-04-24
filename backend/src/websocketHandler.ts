@@ -32,6 +32,7 @@ export class WebSocketHandler {
   private heartbeatInterval: ReturnType<typeof setInterval> | null;
   private readonly HEARTBEAT_INTERVAL: number;
   private readonly CLIENT_TIMEOUT: number;
+  private isStopped: boolean;
 
   constructor(wss: WebSocketServer, musicPlayer: MusicPlayer, playlistManager: PlaylistManager) {
     this.wss = wss;
@@ -41,6 +42,7 @@ export class WebSocketHandler {
     this.heartbeatInterval = null;
     this.HEARTBEAT_INTERVAL = 30000;
     this.CLIENT_TIMEOUT = 60000;
+    this.isStopped = false;
 
     this.setupEventListeners();
     this.startHeartbeat();
@@ -165,6 +167,11 @@ export class WebSocketHandler {
   }
 
   private handleMessage(ws: ExtendedWebSocket, message: Buffer): void {
+    if (this.isStopped) {
+      console.log('[WebSocketHandler] Ignoring message - handler is stopped');
+      return;
+    }
+    
     try {
       const data = JSON.parse(message.toString()) as HeartbeatMessage | { type: string };
       
@@ -261,15 +268,31 @@ export class WebSocketHandler {
   }
 
   stop(): void {
+    console.log('[WebSocketHandler] Stopping WebSocket handler...');
+    console.log(`[WebSocketHandler] Active clients: ${this.clients.size}`);
+    
+    this.isStopped = true;
+    console.log('[WebSocketHandler] isStopped flag set to true');
+    
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
       this.heartbeatInterval = null;
+      console.log('[WebSocketHandler] Heartbeat interval cleared');
     }
 
+    let closedCount = 0;
     this.clients.forEach((ws: ExtendedWebSocket) => {
-      ws.close();
+      try {
+        ws.terminate();
+        closedCount++;
+      } catch (error) {
+        console.error('[WebSocketHandler] Error terminating client:', error);
+      }
     });
+    
+    console.log(`[WebSocketHandler] Terminated ${closedCount} client connections`);
     this.clients.clear();
+    console.log('[WebSocketHandler] Clients set cleared');
   }
 }
 

@@ -54,23 +54,38 @@ server.listen(PORT, () => {
 });
 
 process.on('SIGINT', () => {
-  console.log('\nShutting down server...');
+  console.log('\n========================================');
+  console.log('Shutting down server (SIGINT received)');
+  console.log('========================================\n');
   
+  console.log('[Shutdown] Step 1: Stopping music player...');
   musicPlayer.stop();
+  console.log('[Shutdown] Music player stopped\n');
   
+  console.log('[Shutdown] Step 2: Stopping WebSocket handler...');
   wsHandler.stop();
+  console.log('[Shutdown] WebSocket handler stopped\n');
   
+  console.log('[Shutdown] Step 3: Closing WebSocket server...');
   wss.close(() => {
-    console.log('WebSocket server closed');
+    console.log('[Shutdown] WebSocket server closed');
   });
+  console.log('[Shutdown] WebSocket server close initiated\n');
   
+  console.log('[Shutdown] Step 4: Closing HTTP server...');
   server.close(() => {
-    console.log('Server closed');
+    console.log('\n========================================');
+    console.log('Server closed successfully');
+    console.log('========================================');
     process.exit(0);
   });
+  console.log('[Shutdown] HTTP server close initiated\n');
   
+  console.log('[Shutdown] Setting 3 second force exit timeout...');
   setTimeout(() => {
-    console.log('Force shutting down...');
+    console.log('\n========================================');
+    console.log('Force shutting down after timeout');
+    console.log('========================================');
     process.exit(1);
-  }, 2000);
+  }, 3000);
 });
