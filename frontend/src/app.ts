@@ -163,6 +163,7 @@ class MusicPlayerApp {
 
   private updateConnectionStatus(status: 'connecting' | 'connected' | 'disconnected'): void {
     const { statusIndicator, statusText, disconnectedBanner } = this.elements;
+    const statusMessage = document.getElementById('status-message');
     
     if (statusIndicator) {
       statusIndicator.className = 'status-indicator';
@@ -177,7 +178,10 @@ class MusicPlayerApp {
           statusText.textContent = '连接中...';
         }
         if (disconnectedBanner) {
-          disconnectedBanner.classList.add('hidden');
+          disconnectedBanner.classList.remove('hidden');
+        }
+        if (statusMessage) {
+          statusMessage.textContent = '正在连接服务器，请稍候...';
         }
         break;
       
@@ -202,6 +206,9 @@ class MusicPlayerApp {
         }
         if (disconnectedBanner) {
           disconnectedBanner.classList.remove('hidden');
+        }
+        if (statusMessage) {
+          statusMessage.textContent = '与服务器连接已断开，请等待恢复...';
         }
         break;
     }
@@ -651,6 +658,7 @@ class MusicPlayerApp {
 
     tracksList.innerHTML = tracks.map((track: Track) => {
       const isInPlaylist = playlistIds.has(track.id);
+      const isDisabled = isInPlaylist || !this.state.isUIEnabled;
       return `
         <div class="track-item" data-track-id="${track.id}">
             <div class="track-details">
@@ -660,7 +668,7 @@ class MusicPlayerApp {
             <div class="track-actions">
                 <button class="action-btn add-btn" 
                         onclick="app.addToPlaylist(${track.id})"
-                        ${isInPlaylist ? 'disabled' : ''}>
+                        ${isDisabled ? 'disabled' : ''}>
                     ${isInPlaylist ? '已添加' : '添加'}
                 </button>
             </div>
@@ -694,7 +702,8 @@ class MusicPlayerApp {
             </div>
             <div class="track-actions">
                 <button class="action-btn remove-btn" 
-                        onclick="app.removeFromPlaylist(${track.playlistId})">
+                        onclick="app.removeFromPlaylist(${track.playlistId})"
+                        ${!this.state.isUIEnabled ? 'disabled' : ''}>
                     移除
                 </button>
             </div>
