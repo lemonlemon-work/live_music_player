@@ -85,6 +85,7 @@ export interface Elements {
   statusIndicator: HTMLElement | null;
   statusText: HTMLElement | null;
   disconnectedBanner: HTMLElement | null;
+  statusMessage: HTMLElement | null;
   
   currentTrackTitle: HTMLElement | null;
   currentTrackFilename: HTMLElement | null;

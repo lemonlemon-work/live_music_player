@@ -62,6 +62,7 @@ class MusicPlayerApp {
       statusIndicator: document.querySelector('.status-indicator'),
       statusText: document.querySelector('.status-text'),
       disconnectedBanner: document.getElementById('disconnected-banner'),
+      statusMessage: document.getElementById('status-message'),
       
       currentTrackTitle: document.getElementById('current-track-title'),
       currentTrackFilename: document.getElementById('current-track-filename'),
@@ -133,6 +134,7 @@ class MusicPlayerApp {
       this.ws.onerror = (error) => {
         console.error('WebSocket error:', error);
         this.wsConnecting = false;
+        this.onDisconnected();
       };
 
       this.ws.onmessage = (event) => {
@@ -162,23 +164,23 @@ class MusicPlayerApp {
   }
 
   private updateConnectionStatus(status: 'connecting' | 'connected' | 'disconnected'): void {
-    const { statusIndicator, statusText, disconnectedBanner } = this.elements;
-    const statusMessage = document.getElementById('status-message');
+    const { statusIndicator, statusText, disconnectedBanner, statusMessage } = this.elements;
     
     if (statusIndicator) {
       statusIndicator.className = 'status-indicator';
     }
+    if (disconnectedBanner) {
+      disconnectedBanner.className = 'disconnected-banner';
+    }
 
     switch (status) {
       case 'connecting':
-        if (statusIndicator) {
-          statusIndicator.classList.add('status-indicator');
-        }
         if (statusText) {
           statusText.textContent = '连接中...';
         }
         if (disconnectedBanner) {
           disconnectedBanner.classList.remove('hidden');
+          disconnectedBanner.classList.add('connecting');
         }
         if (statusMessage) {
           statusMessage.textContent = '正在连接服务器，请稍候...';
@@ -206,6 +208,7 @@ class MusicPlayerApp {
         }
         if (disconnectedBanner) {
           disconnectedBanner.classList.remove('hidden');
+          disconnectedBanner.classList.add('disconnected');
         }
         if (statusMessage) {
           statusMessage.textContent = '与服务器连接已断开，请等待恢复...';

@@ -73,13 +73,21 @@ body {
 }
 
 .disconnected-banner {
-    background: #dc3545;
     color: white;
     padding: 15px;
     border-radius: 10px;
     text-align: center;
     font-weight: 600;
     margin-bottom: 20px;
+}
+
+.disconnected-banner.connecting {
+    background: #17a2b8;
+    animation: pulse 1.5s infinite;
+}
+
+.disconnected-banner.disconnected {
+    background: #dc3545;
     animation: shake 0.5s ease-in-out;
 }
 
