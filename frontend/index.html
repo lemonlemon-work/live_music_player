@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直播间点歌系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <h1>🎵 直播间点歌系统</h1>
+            <div class="header-right">
+                <div id="connection-status" class="connection-status">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">连接中...</span>
+                </div>
+                <div id="user-section" class="user-section">
+                    <div id="login-prompt" class="login-prompt">
+                        <button id="btn-show-login" class="small-btn">登录</button>
+                        <button id="btn-show-register" class="small-btn">注册</button>
+                    </div>
+                    <div id="user-info" class="user-info hidden">
+                        <span id="current-user-name" class="user-name">未登录</span>
+                        <button id="btn-logout" class="small-btn">退出</button>
+                        <button id="btn-open-admin-panel" class="small-btn admin-btn hidden">管理</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div id="disconnected-banner" class="disconnected-banner hidden">
+            ⚠️
+            <span id="status-message"></span>
+        </div>
+
+        <div id="user-message" class="user-message hidden"></div>
+
+        <div id="login-form" class="modal-form hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>用户登录</h3>
+                    <button class="modal-close" onclick="app.hideLoginForm()">&times;</button>
+                </div>
+                <form id="login-form-element">
+                    <div class="form-group">
+                        <label for="login-username">用户名</label>
+                        <input type="text" id="login-username" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">密码</label>
+                        <input type="password" id="login-password" placeholder="请输入密码" required>
+                    </div>
+                    <div id="login-error" class="form-error hidden"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">登录</button>
+                        <span class="form-link">没有账号？<a href="#" onclick="app.showRegisterForm(); return false;">立即注册</a></span>
+                    </div>
+                </form>
+                <div class="admin-hint">
+                    <p>默认管理员账号：admin / admin123</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="register-form" class="modal-form hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>用户注册</h3>
+                    <button class="modal-close" onclick="app.hideRegisterForm()">&times;</button>
+                </div>
+                <form id="register-form-element">
+                    <div class="form-group">
+                        <label for="register-username">用户名</label>
+                        <input type="text" id="register-username" placeholder="请输入用户名（3-20字符）" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">密码</label>
+                        <input type="password" id="register-password" placeholder="请输入密码（至少6位）" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password-confirm">确认密码</label>
+                        <input type="password" id="register-password-confirm" placeholder="请再次输入密码" required>
+                    </div>
+                    <div id="register-error" class="form-error hidden"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">注册</button>
+                        <span class="form-link">已有账号？<a href="#" onclick="app.showLoginForm(); return false;">立即登录</a></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="admin-panel" class="admin-panel hidden">
+            <div class="admin-panel-content">
+                <div class="admin-panel-header">
+                    <h3>🔧 用户管理</h3>
+                    <button id="btn-close-admin-panel" class="modal-close">&times;</button>
+                </div>
+                <div class="admin-panel-body">
+                    <div class="admin-toolbar">
+                        <button id="btn-refresh-users" class="small-btn">刷新用户列表</button>
+                    </div>
+                    <div id="users-list" class="users-list">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <main class="main-content">
+            <div id="login-required-banner" class="login-required-banner">
+                <span>🔒 登录后才能进行点歌和播放操作</span>
+                <button onclick="app.showLoginForm()" class="small-btn">立即登录</button>
+            </div>
+
+            <div class="player-section">
+                <div class="now-playing">
+                    <div class="track-info">
+                        <h3 id="current-track-title">当前无播放</h3>
+                        <p id="current-track-filename">-</p>
+                    </div>
+                    <div class="controls">
+                        <button id="btn-prev" class="control-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 6H4V18H6V6ZM8 12L18 6V18L8 12Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="btn-play-pause" class="control-btn play-btn" disabled>
+                            <svg id="play-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M8 5V19L19 12L8 5Z" fill="currentColor"/>
+                            </svg>
+                            <svg id="pause-icon" class="hidden" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 19H10V5H6V19ZM14 5V19H18V5H14Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="btn-next" class="control-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 6L16 12L6 18V6ZM18 6H20V18H18V6Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="btn-stop" class="control-btn" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 6H18V18H6V6Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-info">
+                        <span id="current-time">0:00</span>
+                        <span id="duration">0:00</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-wrapper">
+                <div class="section tracks-section">
+                    <h2>📚 曲目库</h2>
+                    <div id="tracks-list" class="track-list">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+
+                <div class="section playlist-section">
+                    <div class="playlist-header">
+                        <h2>🎶 播放列表</h2>
+                        <button id="btn-clear-playlist" class="small-btn" disabled>清空列表</button>
+                    </div>
+                    <div id="playlist" class="track-list">
+                        <div class="empty-playlist">播放列表为空</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <span class="app-info">🎵 直播间点歌系统</span>
+                <span class="version">v2.0.0</span>
+                <span class="separator">|</span>
+                <span class="author">by Live Music Player Team</span>
+                <span class="separator">|</span>
+                <span class="year">2026</span>
+            </div>
+        </footer>
+    </div>
+
+    <div id="modal-overlay" class="modal-overlay hidden"></div>
+
+    <script type="module" src="dist/app.js"></script>
+</body>
+</html>
