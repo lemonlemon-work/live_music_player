@@ -11,6 +11,11 @@
 - ❤️ **心跳机制**：自动检测连接状态，断开时禁用操作
 - 🔄 **自动重连**：连接断开后自动尝试重连
 - 🔧 **TypeScript**：完整的类型定义和类型安全
+- 👤 **用户模块**：用户注册、登录、登出
+- 🔐 **权限控制**：普通用户和管理员权限分离
+- 🚫 **用户禁用**：管理员可禁用特定用户
+- 📋 **操作日志**：记录所有用户操作并持久化
+- 🎤 **点歌记录**：播放列表显示点歌用户信息
 
 ## 📁 项目结构
 
@@ -141,24 +146,70 @@ python -m http.server 8080
 
 然后在浏览器中访问 `http://localhost:8080`
 
+### 默认管理员账户
+
+系统首次启动时会自动创建默认管理员账户：
+
+- **用户名**：`admin`
+- **密码**：`admin123`
+
+> ⚠️ 安全提示：首次登录后请及时修改密码或创建新的管理员账户。
+
+### 用户角色说明
+
+- **普通用户**：可以注册、登录、点歌、播放控制
+- **管理员**：拥有普通用户权限，额外可以：
+  - 查看所有用户列表
+  - 禁用/解禁用户
+  - 删除用户
+  - 查看操作日志
+  - 查看系统统计
+
 ## 📡 API 接口
 
-### REST API
+### 认证说明
 
-| 方法 | 路径 | 描述 |
-|------|------|------|
-| GET | `/api/tracks` | 获取所有可用曲目 |
-| GET | `/api/playlist` | 获取播放列表 |
-| POST | `/api/playlist/add` | 添加曲目到播放列表 |
-| POST | `/api/playlist/remove` | 从播放列表移除曲目 |
-| POST | `/api/playlist/clear` | 清空播放列表 |
-| GET | `/api/player/status` | 获取播放器状态 |
-| POST | `/api/player/play` | 播放指定歌曲（需提供 playlistId） |
-| POST | `/api/player/pause` | 暂停播放 |
-| POST | `/api/player/resume` | 恢复播放 |
-| POST | `/api/player/stop` | 停止播放 |
-| GET | `/api/status` | 获取完整状态 |
-| GET | `/health` | 健康检查 |
+需要登录的接口需要在请求头中携带 Bearer Token：
+
+```
+Authorization: Bearer <token>
+```
+
+### 用户相关 API
+
+| 方法 | 路径 | 描述 | 权限 |
+|------|------|------|------|
+| POST | `/api/user/register` | 用户注册 | 公开 |
+| POST | `/api/user/login` | 用户登录 | 公开 |
+| POST | `/api/user/logout` | 用户登出 | 需登录 |
+| GET | `/api/user/me` | 获取当前用户信息 | 需登录 |
+
+### 管理员 API
+
+| 方法 | 路径 | 描述 | 权限 |
+|------|------|------|------|
+| GET | `/api/admin/users` | 获取所有用户列表 | 管理员 |
+| POST | `/api/admin/user/status` | 修改用户禁用状态 | 管理员 |
+| DELETE | `/api/admin/user/:userId` | 删除用户 | 管理员 |
+| GET | `/api/admin/logs` | 获取操作日志 | 管理员 |
+| GET | `/api/admin/stats` | 获取系统统计 | 管理员 |
+
+### 播放控制 API
+
+| 方法 | 路径 | 描述 | 权限 |
+|------|------|------|------|
+| GET | `/api/tracks` | 获取所有可用曲目 | 公开 |
+| GET | `/api/playlist` | 获取播放列表 | 公开 |
+| POST | `/api/playlist/add` | 添加曲目到播放列表 | 需登录 |
+| POST | `/api/playlist/remove` | 从播放列表移除曲目 | 需登录 |
+| POST | `/api/playlist/clear` | 清空播放列表 | 需登录 |
+| GET | `/api/player/status` | 获取播放器状态 | 公开 |
+| POST | `/api/player/play` | 播放指定歌曲 | 需登录 |
+| POST | `/api/player/pause` | 暂停播放 | 需登录 |
+| POST | `/api/player/resume` | 恢复播放 | 需登录 |
+| POST | `/api/player/stop` | 停止播放 | 需登录 |
+| GET | `/api/status` | 获取完整状态 | 公开 |
+| GET | `/health` | 健康检查 | 公开 |
 
 #### 请求示例
 
