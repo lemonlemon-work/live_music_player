@@ -333,13 +333,13 @@ npm run build:watch
 ### 类型文件结构
 
 ```
-shared/types/index.ts              # 共用类型定义（单一事实来源，仅供参考）
+shared/shared.ts                      # 共用类型定义（单一事实来源，仅供参考）
 backend/src/types/
-├── shared.ts                       # 后端共用类型定义
-└── index.ts                        # 后端类型入口（export * from './shared' + 独有类型）
+├── shared.ts                         # 后端共用类型定义
+└── index.ts                          # 后端类型入口（export * from './shared' + 独有类型）
 frontend/src/types/
-├── shared.ts                       # 前端共用类型定义
-└── index.ts                        # 前端类型入口（export * from './shared' + 独有类型）
+├── shared.ts                         # 前端共用类型定义
+└── index.ts                          # 前端类型入口（export * from './shared' + 独有类型）
 ```
 
 ### 共用类型列表
@@ -389,7 +389,7 @@ npm run check-types
 ```
 
 检查的文件：
-1. `shared/types/index.ts`（参考文件）
+1. `shared/shared.ts`（参考文件）
 2. `backend/src/types/shared.ts`（后端共用类型）
 3. `frontend/src/types/shared.ts`（前端共用类型）
 
@@ -400,12 +400,12 @@ npm run check-types
 ========================================
 
 📋 检查文件列表:
-   shared/types/index.ts
+   shared/shared.ts
    backend/src/types/shared.ts
    frontend/src/types/shared.ts
 
 📊 文件信息:
-   shared/types/index.ts: 350 行, MD5: a1b2c3d4...
+   shared/shared.ts: 350 行, MD5: a1b2c3d4...
    backend/src/types/shared.ts: 350 行, MD5: a1b2c3d4...
    frontend/src/types/shared.ts: 350 行, MD5: a1b2c3d4...
 
@@ -423,7 +423,7 @@ npm run check-types
 ========================================
 
 ❌ 检查发现不一致:
-❌ backend/src/types/shared.ts 与 shared/types/index.ts 不一致
+❌ backend/src/types/shared.ts 与 shared/shared.ts 不一致
    第一个差异位置: 第 10 行, 第 15 个字符
    参考文件: "  isAdmin: boolean;"
    当前文件: "  isAdmin: string;"
@@ -433,7 +433,7 @@ npm run check-types
 ========================================
 
 💡 建议:
-   1. 确定哪个文件是正确的（建议以 shared/types/index.ts 为准）
+   1. 确定哪个文件是正确的（建议以 shared/shared.ts 为准）
    2. 手动修改其他两个文件使其内容一致
    3. 注意：不要直接复制整个文件，因为格式可能有细微差异
    4. 修改完成后重新运行 npm run check-types 验证
@@ -442,7 +442,7 @@ npm run check-types
 ### 最佳实践
 
 1. **修改共用类型时**：
-   - 先修改 `shared/types/index.ts`（作为单一事实来源）
+   - 先修改 `shared/shared.ts`（作为单一事实来源）
    - 然后手动将相同的修改应用到：
      - `backend/src/types/shared.ts`
      - `frontend/src/types/shared.ts`

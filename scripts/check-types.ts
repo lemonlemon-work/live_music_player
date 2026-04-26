@@ -7,8 +7,8 @@ const PROJECT_ROOT = path.join(__dirname, '..');
 const FILES_TO_COMPARE = [
   {
     name: '共用类型定义',
-    path: path.join(PROJECT_ROOT, 'shared', 'types', 'index.ts'),
-    shortPath: 'shared/types/index.ts'
+    path: path.join(PROJECT_ROOT, 'shared', 'shared.ts'),
+    shortPath: 'shared/shared.ts'
   },
   {
     name: '后端共用类型',
@@ -137,7 +137,7 @@ function main() {
     console.log(`  检查失败: 发现 ${errors.length} 个不一致`);
     console.log('========================================');
     console.log('\n💡 建议:');
-    console.log('   1. 确定哪个文件是正确的（建议以 shared/types/index.ts 为准）');
+    console.log('   1. 确定哪个文件是正确的（建议以 shared/shared.ts 为准）');
     console.log('   2. 手动修改其他两个文件使其内容一致');
     console.log('   3. 注意：不要直接复制整个文件，因为格式可能有细微差异');
     console.log('   4. 修改完成后重新运行 npm run check-types 验证');
