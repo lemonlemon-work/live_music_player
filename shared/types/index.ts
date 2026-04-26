@@ -1,9 +1,26 @@
+export interface PublicUser {
+  id: number;
+  username: string;
+  isAdmin: boolean;
+  isBanned: boolean;
+  createdAt: number;
+  lastLoginAt?: number;
+}
+
+export interface RequestedBy {
+  userId: number;
+  username: string;
+  ip: string;
+  timestamp: number;
+}
+
 export interface Track {
   id: number;
   filename: string;
   title: string;
   duration: number;
   playlistId?: number;
+  requestedBy?: RequestedBy;
 }
 
 export interface PlayerStatus {
@@ -32,6 +49,7 @@ export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: string;
 }
 
 export interface TracksResponse {
@@ -43,10 +61,38 @@ export interface PlaylistResponse {
   currentIndex: number;
 }
 
+export interface RegisterRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  user: PublicUser;
+  token: string;
+}
+
+export interface UpdateUserStatusRequest {
+  userId: number;
+  isBanned: boolean;
+}
+
+export interface UserBanMessageData {
+  userId: number;
+  username: string;
+  isBanned: boolean;
+  reason?: string;
+}
+
 export interface WebSocketMessage {
   type: 'init' | 'heartbeat' | 'heartbeat_ack' | 'status' | 
         'play' | 'pause' | 'resume' | 'stop' | 'progress' | 
-        'trackEnd' | 'playlist_update' | 'error';
+        'trackEnd' | 'playlist_update' | 'error' | 'user_ban' |
+        'user_login' | 'user_logout';
   data?: unknown;
 }
 
@@ -153,4 +199,12 @@ export interface HeartbeatMessage {
 export interface HeartbeatAckMessage {
   type: 'heartbeat_ack';
   data: HeartbeatAckMessageData;
+}
+
+export interface FullStatusResponse {
+  player: PlayerStatus;
+  playlist: Track[];
+  playlistCurrentIndex: number;
+  availableTracks: Track[];
+  connectedClients: number;
 }

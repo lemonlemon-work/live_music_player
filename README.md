@@ -23,28 +23,39 @@
 live_music_player/
 ├── backend/                    # 后端服务
 │   ├── dist/                   # 编译输出目录
+│   ├── logs/                   # 操作日志目录
 │   ├── music/                  # 音乐文件存放目录
 │   ├── src/                    # 源代码
-│   │   ├── types/              # 类型定义
+│   │   ├── types/              # 类型定义（包含共用类型 + 后端独有类型）
 │   │   │   └── index.ts
 │   │   ├── routes/             # API 路由
 │   │   │   └── api.ts
 │   │   ├── server.ts           # 服务器入口
 │   │   ├── musicPlayer.ts      # 音乐播放器核心
 │   │   ├── playlistManager.ts  # 播放列表管理
+│   │   ├── userManager.ts      # 用户管理
+│   │   ├── operationLogger.ts  # 操作日志
+│   │   ├── authMiddleware.ts   # 认证中间件
 │   │   └── websocketHandler.ts # WebSocket 处理
 │   ├── package.json
 │   └── tsconfig.json
 ├── frontend/                   # 前端界面
 │   ├── dist/                   # 编译输出目录
 │   ├── src/                    # 源代码
-│   │   ├── types/              # 类型定义
+│   │   ├── types/              # 类型定义（包含共用类型 + 前端独有类型）
 │   │   │   └── index.ts
 │   │   └── app.ts              # 前端应用
 │   ├── index.html
 │   ├── style.css
 │   ├── package.json
 │   └── tsconfig.json
+├── shared/                     # 共用类型定义
+│   └── types/
+│       └── index.ts            # 前后端共用的类型定义
+├── scripts/                    # 工具脚本
+│   ├── check-types.ts          # 类型一致性检查脚本
+│   └── sync-types.ts           # 类型同步脚本
+├── package.json                # 项目根配置
 ├── .gitignore
 └── README.md
 ```
@@ -314,6 +325,108 @@ npm run build:watch
 ```
 
 然后刷新浏览器页面或使用自动刷新工具。
+
+## 🔄 类型管理
+
+由于前后端有大量共用的类型定义，项目采用以下管理策略：
+
+### 类型结构
+
+```
+shared/types/index.ts          # 共用类型定义（单一事实来源）
+backend/src/types/index.ts     # 后端类型（共用类型 + 后端独有类型）
+frontend/src/types/index.ts    # 前端类型（共用类型 + 前端独有类型）
+```
+
+### 共用类型列表
+
+以下类型在前后端共用，定义在 `shared/types/index.ts` 中：
+
+- **用户相关**：`PublicUser`, `RequestedBy`, `RegisterRequest`, `LoginRequest`, `LoginResponse`, `UserBanMessageData`, `UpdateUserStatusRequest`
+- **数据结构**：`Track`, `PlayerStatus`, `ApiResponse`, `TracksResponse`, `PlaylistResponse`
+- **请求类型**：`AddToPlaylistRequest`, `RemoveFromPlaylistRequest`, `PlayRequest`
+- **WebSocket 消息**：`WebSocketMessage`, `PlayMessage`, `PauseMessage`, `ResumeMessage`, `StopMessage`, `ProgressMessage`, `TrackEndMessage`, `PlaylistUpdateMessage`, `InitMessage`, `ErrorMessage`, `HeartbeatMessage`, `HeartbeatAckMessage`
+- **消息数据**：`PlayMessageData`, `PauseMessageData`, `ResumeMessageData`, `ProgressMessageData`, `PlaylistUpdateMessageData`, `InitMessageData`, `ErrorMessageData`, `HeartbeatMessageData`, `HeartbeatAckMessageData`
+- **其他**：`FullStatusResponse`
+
+### 后端独有类型
+
+- `User`（包含密码字段）
+- `UserSession`（用户会话）
+- `OperationLog`（操作日志）
+
+### 前端独有类型
+
+- `AppState`（应用状态）
+- `AppConfig`（配置）
+- `Elements`（DOM 元素）
+
+### 类型检查脚本
+
+**构建前自动检查**：
+
+项目已配置 `prebuild` 钩子，在执行 `npm run build` 时会自动检查类型一致性：
+
+```bash
+npm run build          # 自动执行类型检查，然后构建前后端
+npm run build:backend  # 自动执行类型检查，然后构建后端
+npm run build:frontend # 自动执行类型检查，然后构建前端
+```
+
+**手动检查**：
+
+```bash
+npm run check-types
+```
+
+检查结果示例：
+```
+========================================
+  类型一致性检查
+========================================
+
+📊 解析结果:
+   共用类型: 39 个
+   后端类型: 42 个
+   前端类型: 42 个
+
+✅ 所有共用类型定义一致！
+
+========================================
+  检查通过 ✓
+========================================
+```
+
+### 类型同步脚本
+
+如果修改了共用类型定义，需要同步到前后端：
+
+```bash
+npm run sync-types
+```
+
+同步过程：
+1. 读取 `shared/types/index.ts` 中的共用类型
+2. 对比后端和前端的类型定义
+3. 更新不一致的类型定义
+4. 自动创建原文件的备份
+
+**注意**：同步脚本只会更新共用类型，不会影响各端独有的类型定义。
+
+### 最佳实践
+
+1. **修改共用类型时**：
+   - 先修改 `shared/types/index.ts`
+   - 运行 `npm run sync-types` 同步到前后端
+   - 或手动修改前后端对应类型
+
+2. **修改独有类型时**：
+   - 直接修改 `backend/src/types/index.ts` 或 `frontend/src/types/index.ts`
+   - 不受同步脚本影响
+
+3. **提交代码前**：
+   - 运行 `npm run check-types` 确保类型一致
+   - 或运行 `npm run build` 自动检查
 
 ## 📝 注意事项
 
