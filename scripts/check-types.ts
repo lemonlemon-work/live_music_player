@@ -1,167 +1,63 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import * as crypto from 'crypto';
 
 const PROJECT_ROOT = path.join(__dirname, '..');
-const SHARED_TYPES_PATH = path.join(PROJECT_ROOT, 'shared', 'types', 'index.ts');
-const BACKEND_TYPES_PATH = path.join(PROJECT_ROOT, 'backend', 'src', 'types', 'index.ts');
-const FRONTEND_TYPES_PATH = path.join(PROJECT_ROOT, 'frontend', 'src', 'types', 'index.ts');
 
-const SHARED_TYPE_NAMES = [
-  'PublicUser',
-  'RequestedBy',
-  'Track',
-  'PlayerStatus',
-  'AddToPlaylistRequest',
-  'RemoveFromPlaylistRequest',
-  'PlayRequest',
-  'ApiResponse',
-  'TracksResponse',
-  'PlaylistResponse',
-  'RegisterRequest',
-  'LoginRequest',
-  'LoginResponse',
-  'UpdateUserStatusRequest',
-  'UserBanMessageData',
-  'WebSocketMessage',
-  'PlayMessageData',
-  'PauseMessageData',
-  'ResumeMessageData',
-  'ProgressMessageData',
-  'PlaylistUpdateMessageData',
-  'InitMessageData',
-  'ErrorMessageData',
-  'HeartbeatMessageData',
-  'HeartbeatAckMessageData',
-  'PlayMessage',
-  'PauseMessage',
-  'ResumeMessage',
-  'StopMessage',
-  'ProgressMessage',
-  'TrackEndMessage',
-  'PlaylistUpdateMessage',
-  'InitMessage',
-  'ErrorMessage',
-  'HeartbeatMessage',
-  'HeartbeatAckMessage',
-  'FullStatusResponse'
+const FILES_TO_COMPARE = [
+  {
+    name: '共用类型定义',
+    path: path.join(PROJECT_ROOT, 'shared', 'types', 'index.ts'),
+    shortPath: 'shared/types/index.ts'
+  },
+  {
+    name: '后端共用类型',
+    path: path.join(PROJECT_ROOT, 'backend', 'src', 'types', 'shared.ts'),
+    shortPath: 'backend/src/types/shared.ts'
+  },
+  {
+    name: '前端共用类型',
+    path: path.join(PROJECT_ROOT, 'frontend', 'src', 'types', 'shared.ts'),
+    shortPath: 'frontend/src/types/shared.ts'
+  }
 ];
 
-interface TypeDefinition {
-  name: string;
-  content: string;
-  startLine: number;
-}
-
-function extractTypeDefinitions(content: string): Map<string, TypeDefinition> {
-  const types = new Map<string, TypeDefinition>();
-  const lines = content.split('\n');
-  
-  const interfaceRegex = /^export interface (\w+)/;
-  const typeRegex = /^export type (\w+)/;
-  
-  let currentType: TypeDefinition | null = null;
-  let braceCount = 0;
-  let inMultilineComment = false;
-  
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmedLine = line.trim();
-    
-    if (trimmedLine.startsWith('/*')) {
-      inMultilineComment = true;
-    }
-    if (trimmedLine.endsWith('*/') || trimmedLine.includes('*/')) {
-      inMultilineComment = false;
-    }
-    if (inMultilineComment) continue;
-    
-    if (trimmedLine.startsWith('//') || trimmedLine === '') continue;
-    
-    const interfaceMatch = trimmedLine.match(interfaceRegex);
-    const typeMatch = trimmedLine.match(typeRegex);
-    
-    if (interfaceMatch || typeMatch) {
-      if (currentType && braceCount === 0) {
-        types.set(currentType.name, currentType);
-      }
-      
-      const typeName = interfaceMatch ? interfaceMatch[1] : typeMatch![1];
-      currentType = {
-        name: typeName,
-        content: '',
-        startLine: i + 1
-      };
-      braceCount = 0;
-    }
-    
-    if (currentType) {
-      currentType.content += line + '\n';
-      
-      for (const char of line) {
-        if (char === '{') braceCount++;
-        if (char === '}') braceCount--;
-      }
-      
-      if (braceCount === 0 && !line.includes('{')) {
-        if (trimmedLine.startsWith('}') || trimmedLine === '' || 
-            trimmedLine.startsWith('export interface') || trimmedLine.startsWith('export type')) {
-          types.set(currentType.name, currentType);
-          currentType = null;
-        }
-      }
-    }
-  }
-  
-  if (currentType) {
-    types.set(currentType.name, currentType);
-  }
-  
-  return types;
-}
-
-function normalizeTypeContent(content: string): string {
+function normalizeContent(content: string): string {
   return content
-    .replace(/\s+/g, ' ')
-    .replace(/\s*([{}:;,])\s*/g, '$1')
-    .replace(/;}/g, '}')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
     .trim();
 }
 
-function compareTypes(
-  sharedTypes: Map<string, TypeDefinition>,
-  targetTypes: Map<string, TypeDefinition>,
-  targetName: string
-): { errors: string[]; warnings: string[] } {
-  const errors: string[] = [];
-  const warnings: string[] = [];
+function getFileHash(content: string): string {
+  return crypto.createHash('md5').update(content).digest('hex');
+}
+
+function findFirstDifference(content1: string, content2: string): { line: number; char: number } | null {
+  const lines1 = content1.split('\n');
+  const lines2 = content2.split('\n');
   
-  for (const typeName of SHARED_TYPE_NAMES) {
-    const sharedType = sharedTypes.get(typeName);
-    const targetType = targetTypes.get(typeName);
+  const maxLines = Math.max(lines1.length, lines2.length);
+  
+  for (let i = 0; i < maxLines; i++) {
+    const line1 = lines1[i] || '';
+    const line2 = lines2[i] || '';
     
-    if (!sharedType) {
-      warnings.push(`⚠️ 共用类型定义中未找到 ${typeName}`);
-      continue;
-    }
-    
-    if (!targetType) {
-      errors.push(`❌ ${targetName} 中缺少共用类型: ${typeName}`);
-      continue;
-    }
-    
-    const sharedNormalized = normalizeTypeContent(sharedType.content);
-    const targetNormalized = normalizeTypeContent(targetType.content);
-    
-    if (sharedNormalized !== targetNormalized) {
-      errors.push(`❌ ${targetName} 中类型 ${typeName} 与共用定义不一致`);
-      errors.push(`   共用定义 (行 ${sharedType.startLine}):`);
-      errors.push(`   ${sharedType.content.trim().split('\n').slice(0, 3).join('\n   ')}${sharedType.content.trim().split('\n').length > 3 ? '\n   ...' : ''}`);
-      errors.push(`   ${targetName} 定义 (行 ${targetType.startLine}):`);
-      errors.push(`   ${targetType.content.trim().split('\n').slice(0, 3).join('\n   ')}${targetType.content.trim().split('\n').length > 3 ? '\n   ...' : ''}`);
+    if (line1 !== line2) {
+      const minLen = Math.min(line1.length, line2.length);
+      let charPos = 0;
+      for (let j = 0; j < minLen; j++) {
+        if (line1[j] !== line2[j]) {
+          charPos = j;
+          break;
+        }
+        charPos = j + 1;
+      }
+      return { line: i + 1, char: charPos + 1 };
     }
   }
   
-  return { errors, warnings };
+  return null;
 }
 
 function main() {
@@ -169,61 +65,82 @@ function main() {
   console.log('  类型一致性检查');
   console.log('========================================\n');
   
-  if (!fs.existsSync(SHARED_TYPES_PATH)) {
-    console.error(`❌ 共用类型文件不存在: ${SHARED_TYPES_PATH}`);
-    process.exit(1);
+  console.log('📋 检查文件列表:');
+  for (const file of FILES_TO_COMPARE) {
+    console.log(`   ${file.shortPath}`);
   }
+  console.log('');
   
-  if (!fs.existsSync(BACKEND_TYPES_PATH)) {
-    console.error(`❌ 后端类型文件不存在: ${BACKEND_TYPES_PATH}`);
-    process.exit(1);
-  }
-  
-  if (!fs.existsSync(FRONTEND_TYPES_PATH)) {
-    console.error(`❌ 前端类型文件不存在: ${FRONTEND_TYPES_PATH}`);
-    process.exit(1);
-  }
-  
-  const sharedContent = fs.readFileSync(SHARED_TYPES_PATH, 'utf-8');
-  const backendContent = fs.readFileSync(BACKEND_TYPES_PATH, 'utf-8');
-  const frontendContent = fs.readFileSync(FRONTEND_TYPES_PATH, 'utf-8');
-  
-  const sharedTypes = extractTypeDefinitions(sharedContent);
-  const backendTypes = extractTypeDefinitions(backendContent);
-  const frontendTypes = extractTypeDefinitions(frontendContent);
-  
-  console.log(`📊 解析结果:`);
-  console.log(`   共用类型: ${sharedTypes.size} 个`);
-  console.log(`   后端类型: ${backendTypes.size} 个`);
-  console.log(`   前端类型: ${frontendTypes.size} 个\n`);
-  
-  const backendResult = compareTypes(sharedTypes, backendTypes, '后端');
-  const frontendResult = compareTypes(sharedTypes, frontendTypes, '前端');
-  
-  const allErrors = [...backendResult.errors, ...frontendResult.errors];
-  const allWarnings = [...backendResult.warnings, ...frontendResult.warnings];
-  
-  if (allWarnings.length > 0) {
-    console.log('⚠️ 警告信息:');
-    for (const warning of allWarnings) {
-      console.log(warning);
+  for (const file of FILES_TO_COMPARE) {
+    if (!fs.existsSync(file.path)) {
+      console.error(`❌ 文件不存在: ${file.shortPath}`);
+      process.exit(1);
     }
-    console.log('');
   }
   
-  if (allErrors.length > 0) {
-    console.log('❌ 类型不一致错误:');
-    for (const error of allErrors) {
+  const fileContents: Array<{ name: string; shortPath: string; content: string; hash: string }> = [];
+  
+  for (const file of FILES_TO_COMPARE) {
+    const rawContent = fs.readFileSync(file.path, 'utf-8');
+    const normalizedContent = normalizeContent(rawContent);
+    const hash = getFileHash(normalizedContent);
+    
+    fileContents.push({
+      name: file.name,
+      shortPath: file.shortPath,
+      content: normalizedContent,
+      hash: hash
+    });
+  }
+  
+  console.log('📊 文件信息:');
+  for (const file of fileContents) {
+    const lineCount = file.content.split('\n').length;
+    console.log(`   ${file.shortPath}: ${lineCount} 行, MD5: ${file.hash}`);
+  }
+  console.log('');
+  
+  const reference = fileContents[0];
+  const errors: string[] = [];
+  
+  for (let i = 1; i < fileContents.length; i++) {
+    const current = fileContents[i];
+    
+    if (current.hash !== reference.hash) {
+      errors.push(`❌ ${current.shortPath} 与 ${reference.shortPath} 不一致`);
+      
+      const diff = findFirstDifference(reference.content, current.content);
+      if (diff) {
+        errors.push(`   第一个差异位置: 第 ${diff.line} 行, 第 ${diff.char} 个字符`);
+        
+        const refLines = reference.content.split('\n');
+        const currLines = current.content.split('\n');
+        
+        if (diff.line <= refLines.length) {
+          const refLine = refLines[diff.line - 1];
+          const currLine = currLines[diff.line - 1] || '';
+          
+          errors.push(`   参考文件: "${refLine}"`);
+          errors.push(`   当前文件: "${currLine}"`);
+        }
+      }
+    }
+  }
+  
+  if (errors.length > 0) {
+    console.log('❌ 检查发现不一致:');
+    for (const error of errors) {
       console.log(error);
     }
     console.log('');
     console.log('========================================');
-    console.log(`  检查失败: 发现 ${allErrors.length} 个错误`);
+    console.log(`  检查失败: 发现 ${errors.length} 个不一致`);
     console.log('========================================');
     console.log('\n💡 建议:');
-    console.log('   1. 修改 shared/types/index.ts 中的共用类型定义');
-    console.log('   2. 运行 npm run sync-types 同步到前后端');
-    console.log('   3. 或手动修改前后端类型文件使其一致');
+    console.log('   1. 确定哪个文件是正确的（建议以 shared/types/index.ts 为准）');
+    console.log('   2. 手动修改其他两个文件使其内容一致');
+    console.log('   3. 注意：不要直接复制整个文件，因为格式可能有细微差异');
+    console.log('   4. 修改完成后重新运行 npm run check-types 验证');
     process.exit(1);
   } else {
     console.log('✅ 所有共用类型定义一致！');

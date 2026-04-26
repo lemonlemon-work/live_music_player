@@ -330,17 +330,21 @@ npm run build:watch
 
 由于前后端有大量共用的类型定义，项目采用以下管理策略：
 
-### 类型结构
+### 类型文件结构
 
 ```
-shared/types/index.ts          # 共用类型定义（单一事实来源）
-backend/src/types/index.ts     # 后端类型（共用类型 + 后端独有类型）
-frontend/src/types/index.ts    # 前端类型（共用类型 + 前端独有类型）
+shared/types/index.ts              # 共用类型定义（单一事实来源，仅供参考）
+backend/src/types/
+├── shared.ts                       # 后端共用类型定义
+└── index.ts                        # 后端类型入口（export * from './shared' + 独有类型）
+frontend/src/types/
+├── shared.ts                       # 前端共用类型定义
+└── index.ts                        # 前端类型入口（export * from './shared' + 独有类型）
 ```
 
 ### 共用类型列表
 
-以下类型在前后端共用，定义在 `shared/types/index.ts` 中：
+以下类型在前后端共用，需要在三个文件中保持一致：
 
 - **用户相关**：`PublicUser`, `RequestedBy`, `RegisterRequest`, `LoginRequest`, `LoginResponse`, `UserBanMessageData`, `UpdateUserStatusRequest`
 - **数据结构**：`Track`, `PlayerStatus`, `ApiResponse`, `TracksResponse`, `PlaylistResponse`
@@ -351,17 +355,22 @@ frontend/src/types/index.ts    # 前端类型（共用类型 + 前端独有类�
 
 ### 后端独有类型
 
+定义在 `backend/src/types/index.ts` 中：
+
 - `User`（包含密码字段）
 - `UserSession`（用户会话）
 - `OperationLog`（操作日志）
+- `UserBanMessage`
 
 ### 前端独有类型
+
+定义在 `frontend/src/types/index.ts` 中：
 
 - `AppState`（应用状态）
 - `AppConfig`（配置）
 - `Elements`（DOM 元素）
 
-### 类型检查脚本
+### 类型一致性检查
 
 **构建前自动检查**：
 
@@ -379,16 +388,26 @@ npm run build:frontend # 自动执行类型检查，然后构建前端
 npm run check-types
 ```
 
-检查结果示例：
+检查的文件：
+1. `shared/types/index.ts`（参考文件）
+2. `backend/src/types/shared.ts`（后端共用类型）
+3. `frontend/src/types/shared.ts`（前端共用类型）
+
+检查结果示例（通过）：
 ```
 ========================================
   类型一致性检查
 ========================================
 
-📊 解析结果:
-   共用类型: 39 个
-   后端类型: 42 个
-   前端类型: 42 个
+📋 检查文件列表:
+   shared/types/index.ts
+   backend/src/types/shared.ts
+   frontend/src/types/shared.ts
+
+📊 文件信息:
+   shared/types/index.ts: 350 行, MD5: a1b2c3d4...
+   backend/src/types/shared.ts: 350 行, MD5: a1b2c3d4...
+   frontend/src/types/shared.ts: 350 行, MD5: a1b2c3d4...
 
 ✅ 所有共用类型定义一致！
 
@@ -397,36 +416,52 @@ npm run check-types
 ========================================
 ```
 
-### 类型同步脚本
-
-如果修改了共用类型定义，需要同步到前后端：
-
-```bash
-npm run sync-types
+检查结果示例（失败）：
 ```
+========================================
+  类型一致性检查
+========================================
 
-同步过程：
-1. 读取 `shared/types/index.ts` 中的共用类型
-2. 对比后端和前端的类型定义
-3. 更新不一致的类型定义
-4. 自动创建原文件的备份
+❌ 检查发现不一致:
+❌ backend/src/types/shared.ts 与 shared/types/index.ts 不一致
+   第一个差异位置: 第 10 行, 第 15 个字符
+   参考文件: "  isAdmin: boolean;"
+   当前文件: "  isAdmin: string;"
 
-**注意**：同步脚本只会更新共用类型，不会影响各端独有的类型定义。
+========================================
+  检查失败: 发现 1 个不一致
+========================================
+
+💡 建议:
+   1. 确定哪个文件是正确的（建议以 shared/types/index.ts 为准）
+   2. 手动修改其他两个文件使其内容一致
+   3. 注意：不要直接复制整个文件，因为格式可能有细微差异
+   4. 修改完成后重新运行 npm run check-types 验证
+```
 
 ### 最佳实践
 
 1. **修改共用类型时**：
-   - 先修改 `shared/types/index.ts`
-   - 运行 `npm run sync-types` 同步到前后端
-   - 或手动修改前后端对应类型
+   - 先修改 `shared/types/index.ts`（作为单一事实来源）
+   - 然后手动将相同的修改应用到：
+     - `backend/src/types/shared.ts`
+     - `frontend/src/types/shared.ts`
+   - ⚠️ **注意**：没有自动同步脚本，所有修改必须手动保持三个文件一致
+   - 建议：复制内容时注意换行符和空格
 
 2. **修改独有类型时**：
-   - 直接修改 `backend/src/types/index.ts` 或 `frontend/src/types/index.ts`
-   - 不受同步脚本影响
+   - 后端独有类型：直接修改 `backend/src/types/index.ts`
+   - 前端独有类型：直接修改 `frontend/src/types/index.ts`
+   - 这些修改不需要同步到其他文件
 
-3. **提交代码前**：
+3. **修改前后端 shared.ts 时**：
+   - 不要修改 `backend/src/types/shared.ts` 或 `frontend/src/types/shared.ts` 的 `export *` 语句
+   - 这两个文件应该只包含共用类型定义，不要添加独有类型
+
+4. **提交代码前**：
    - 运行 `npm run check-types` 确保类型一致
    - 或运行 `npm run build` 自动检查
+   - 如果检查失败，必须手动修复所有不一致的文件
 
 ## 📝 注意事项
 

@@ -8,7 +8,6 @@
     "build": "npm run build:backend && npm run build:frontend",
     "start:backend": "cd backend && npm start",
     "check-types": "npx tsx scripts/check-types.ts",
-    "sync-types": "npx tsx scripts/sync-types.ts",
     "prebuild:backend": "npm run check-types",
     "prebuild:frontend": "npm run check-types",
     "prebuild": "npm run check-types"
