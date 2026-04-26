@@ -10,9 +10,22 @@
     <div id="app">
         <header class="header">
             <h1>🎵 直播间点歌系统</h1>
-            <div id="connection-status" class="connection-status">
-                <span class="status-indicator"></span>
-                <span class="status-text">连接中...</span>
+            <div class="header-right">
+                <div id="connection-status" class="connection-status">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">连接中...</span>
+                </div>
+                <div id="user-section" class="user-section">
+                    <div id="login-prompt" class="login-prompt">
+                        <button id="btn-show-login" class="small-btn">登录</button>
+                        <button id="btn-show-register" class="small-btn">注册</button>
+                    </div>
+                    <div id="user-info" class="user-info hidden">
+                        <span id="current-user-name" class="user-name">未登录</span>
+                        <button id="btn-logout" class="small-btn">退出</button>
+                        <button id="btn-open-admin-panel" class="small-btn admin-btn hidden">管理</button>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -21,7 +34,86 @@
             <span id="status-message"></span>
         </div>
 
+        <div id="user-message" class="user-message hidden"></div>
+
+        <div id="login-form" class="modal-form hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>用户登录</h3>
+                    <button class="modal-close" onclick="app.hideLoginForm()">&times;</button>
+                </div>
+                <form id="login-form-element">
+                    <div class="form-group">
+                        <label for="login-username">用户名</label>
+                        <input type="text" id="login-username" placeholder="请输入用户名" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">密码</label>
+                        <input type="password" id="login-password" placeholder="请输入密码" required>
+                    </div>
+                    <div id="login-error" class="form-error hidden"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">登录</button>
+                        <span class="form-link">没有账号？<a href="#" onclick="app.showRegisterForm(); return false;">立即注册</a></span>
+                    </div>
+                </form>
+                <div class="admin-hint">
+                    <p>默认管理员账号：admin / admin123</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="register-form" class="modal-form hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>用户注册</h3>
+                    <button class="modal-close" onclick="app.hideRegisterForm()">&times;</button>
+                </div>
+                <form id="register-form-element">
+                    <div class="form-group">
+                        <label for="register-username">用户名</label>
+                        <input type="text" id="register-username" placeholder="请输入用户名（3-20字符）" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">密码</label>
+                        <input type="password" id="register-password" placeholder="请输入密码（至少6位）" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password-confirm">确认密码</label>
+                        <input type="password" id="register-password-confirm" placeholder="请再次输入密码" required>
+                    </div>
+                    <div id="register-error" class="form-error hidden"></div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">注册</button>
+                        <span class="form-link">已有账号？<a href="#" onclick="app.showLoginForm(); return false;">立即登录</a></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="admin-panel" class="admin-panel hidden">
+            <div class="admin-panel-content">
+                <div class="admin-panel-header">
+                    <h3>🔧 用户管理</h3>
+                    <button id="btn-close-admin-panel" class="modal-close">&times;</button>
+                </div>
+                <div class="admin-panel-body">
+                    <div class="admin-toolbar">
+                        <button id="btn-refresh-users" class="small-btn">刷新用户列表</button>
+                    </div>
+                    <div id="users-list" class="users-list">
+                        <div class="loading">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <main class="main-content">
+            <div id="login-required-banner" class="login-required-banner">
+                <span>🔒 登录后才能进行点歌和播放操作</span>
+                <button onclick="app.showLoginForm()" class="small-btn">立即登录</button>
+            </div>
+
             <div class="player-section">
                 <div class="now-playing">
                     <div class="track-info">
@@ -89,7 +181,7 @@
         <footer class="footer">
             <div class="footer-content">
                 <span class="app-info">🎵 直播间点歌系统</span>
-                <span class="version">v1.0.0</span>
+                <span class="version">v2.0.0</span>
                 <span class="separator">|</span>
                 <span class="author">by Live Music Player Team</span>
                 <span class="separator">|</span>
@@ -97,6 +189,8 @@
             </div>
         </footer>
     </div>
+
+    <div id="modal-overlay" class="modal-overlay hidden"></div>
 
     <script type="module" src="dist/app.js"></script>
 </body>

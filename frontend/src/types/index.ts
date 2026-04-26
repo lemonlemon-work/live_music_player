@@ -1,9 +1,26 @@
+export interface PublicUser {
+  id: number;
+  username: string;
+  isAdmin: boolean;
+  isBanned: boolean;
+  createdAt: number;
+  lastLoginAt?: number;
+}
+
+export interface RequestedBy {
+  userId: number;
+  username: string;
+  ip: string;
+  timestamp: number;
+}
+
 export interface Track {
   id: number;
   filename: string;
   title: string;
   duration: number;
   playlistId?: number;
+  requestedBy?: RequestedBy;
 }
 
 export interface PlayerStatus {
@@ -43,10 +60,33 @@ export interface PlaylistResponse {
   currentIndex: number;
 }
 
+export interface RegisterRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  user: PublicUser;
+  token: string;
+}
+
+export interface UserBanMessageData {
+  userId: number;
+  username: string;
+  isBanned: boolean;
+  reason?: string;
+}
+
 export interface WebSocketMessage {
   type: 'init' | 'heartbeat' | 'heartbeat_ack' | 'status' | 
         'play' | 'pause' | 'resume' | 'stop' | 'progress' | 
-        'trackEnd' | 'playlist_update' | 'error';
+        'trackEnd' | 'playlist_update' | 'error' | 'user_ban' |
+        'user_login' | 'user_logout';
   data?: unknown;
 }
 
@@ -166,6 +206,11 @@ export interface AppState {
   playlist: Track[];
   playlistCurrentIndex: number;
   isUIEnabled: boolean;
+  currentUser: PublicUser | null;
+  isLoggedIn: boolean;
+  authToken: string | null;
+  isAdmin: boolean;
+  allUsers: PublicUser[];
 }
 
 export interface AppConfig {
@@ -199,4 +244,31 @@ export interface Elements {
   
   tracksList: HTMLElement | null;
   playlist: HTMLElement | null;
+  
+  userSection: HTMLElement | null;
+  loginForm: HTMLElement | null;
+  registerForm: HTMLElement | null;
+  userInfo: HTMLElement | null;
+  adminPanel: HTMLElement | null;
+  usersList: HTMLElement | null;
+  
+  loginUsername: HTMLInputElement | null;
+  loginPassword: HTMLInputElement | null;
+  registerUsername: HTMLInputElement | null;
+  registerPassword: HTMLInputElement | null;
+  registerPasswordConfirm: HTMLInputElement | null;
+  
+  btnLogin: HTMLButtonElement | null;
+  btnRegister: HTMLButtonElement | null;
+  btnLogout: HTMLButtonElement | null;
+  btnShowRegister: HTMLButtonElement | null;
+  btnShowLogin: HTMLButtonElement | null;
+  btnOpenAdminPanel: HTMLButtonElement | null;
+  btnCloseAdminPanel: HTMLButtonElement | null;
+  btnRefreshUsers: HTMLButtonElement | null;
+  
+  loginError: HTMLElement | null;
+  registerError: HTMLElement | null;
+  userMessage: HTMLElement | null;
+  currentUserName: HTMLElement | null;
 }

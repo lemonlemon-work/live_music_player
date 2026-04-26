@@ -16,7 +16,9 @@ import type {
   InitMessage,
   ErrorMessage,
   HeartbeatMessage,
-  HeartbeatAckMessage
+  HeartbeatAckMessage,
+  UserBanMessage,
+  UserBanMessageData
 } from './types';
 
 interface ExtendedWebSocket extends WebSocket {
@@ -235,6 +237,19 @@ export class WebSocketHandler {
         currentIndex: this.playlistManager.getCurrentIndex()
       }
     };
+    this.broadcast(message);
+  }
+
+  broadcastUserBanStatus(userId: number, username: string, isBanned: boolean): void {
+    const message: UserBanMessage = {
+      type: 'user_ban',
+      data: {
+        userId,
+        username,
+        isBanned
+      }
+    };
+    console.log(`[WebSocketHandler] Broadcasting user ban status: ${username} (ID: ${userId}) - banned: ${isBanned}`);
     this.broadcast(message);
   }
 

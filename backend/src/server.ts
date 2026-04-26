@@ -8,6 +8,8 @@ import createApiRouter from './routes/api';
 import WebSocketHandler from './websocketHandler';
 import MusicPlayer from './musicPlayer';
 import PlaylistManager from './playlistManager';
+import UserManager from './userManager';
+import OperationLogger from './operationLogger';
 
 const app = express();
 const server = createServer(app);
@@ -18,17 +20,29 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
 const MUSIC_DIR = path.join(__dirname, '..', 'music');
+const LOG_DIR = path.join(__dirname, '..', 'logs');
 
 if (!fs.existsSync(MUSIC_DIR)) {
   fs.mkdirSync(MUSIC_DIR, { recursive: true });
   console.log(`Created music directory at: ${MUSIC_DIR}`);
 }
 
+if (!fs.existsSync(LOG_DIR)) {
+  fs.mkdirSync(LOG_DIR, { recursive: true });
+  console.log(`Created logs directory at: ${LOG_DIR}`);
+}
+
 const playlistManager = new PlaylistManager(MUSIC_DIR);
 const musicPlayer = new MusicPlayer(MUSIC_DIR);
+const userManager = new UserManager();
+const operationLogger = new OperationLogger(LOG_DIR);
 const wsHandler = new WebSocketHandler(wss, musicPlayer, playlistManager);
 
-app.use('/api', createApiRouter(playlistManager, musicPlayer, wsHandler));
+app.use('/api', createApiRouter(playlistManager, musicPlayer, wsHandler, userManager, operationLogger));
+
+const sessionCleanupInterval = setInterval(() => {
+  userManager.cleanupExpiredSessions();
+}, 60 * 60 * 1000);
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -57,6 +71,12 @@ process.on('SIGINT', () => {
   console.log('\n========================================');
   console.log('Shutting down server (SIGINT received)');
   console.log('========================================\n');
+  
+  console.log('[Shutdown] Step 0: Clearing interval timers...');
+  if (sessionCleanupInterval) {
+    clearInterval(sessionCleanupInterval);
+  }
+  console.log('[Shutdown] Interval timers cleared\n');
   
   console.log('[Shutdown] Step 1: Stopping music player...');
   musicPlayer.stop();

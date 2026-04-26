@@ -1,9 +1,59 @@
+export interface User {
+  id: number;
+  username: string;
+  password: string;
+  isAdmin: boolean;
+  isBanned: boolean;
+  createdAt: number;
+  lastLoginAt?: number;
+}
+
+export interface PublicUser {
+  id: number;
+  username: string;
+  isAdmin: boolean;
+  isBanned: boolean;
+  createdAt: number;
+  lastLoginAt?: number;
+}
+
+export interface UserSession {
+  userId: number;
+  username: string;
+  isAdmin: boolean;
+  isBanned: boolean;
+  ip: string;
+  token: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface OperationLog {
+  id: number;
+  userId: number;
+  username: string;
+  ip: string;
+  action: string;
+  targetType?: string;
+  targetId?: number;
+  details?: Record<string, unknown>;
+  timestamp: number;
+}
+
+export interface RequestedBy {
+  userId: number;
+  username: string;
+  ip: string;
+  timestamp: number;
+}
+
 export interface Track {
   id: number;
   filename: string;
   title: string;
   duration: number;
   playlistId?: number;
+  requestedBy?: RequestedBy;
 }
 
 export interface PlayerStatus {
@@ -43,11 +93,44 @@ export interface PlaylistResponse {
   currentIndex: number;
 }
 
+export interface RegisterRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  user: PublicUser;
+  token: string;
+}
+
+export interface UpdateUserStatusRequest {
+  userId: number;
+  isBanned: boolean;
+}
+
 export interface WebSocketMessage {
   type: 'init' | 'heartbeat' | 'heartbeat_ack' | 'status' | 
         'play' | 'pause' | 'resume' | 'stop' | 'progress' | 
-        'trackEnd' | 'playlist_update' | 'error';
+        'trackEnd' | 'playlist_update' | 'error' | 'user_ban' |
+        'user_login' | 'user_logout';
   data?: unknown;
+}
+
+export interface UserBanMessageData {
+  userId: number;
+  username: string;
+  isBanned: boolean;
+  reason?: string;
+}
+
+export interface UserBanMessage {
+  type: 'user_ban';
+  data: UserBanMessageData;
 }
 
 export interface PlayMessageData {

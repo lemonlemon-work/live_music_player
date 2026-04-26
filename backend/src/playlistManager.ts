@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { Track } from './types';
+import type { Track, RequestedBy } from './types';
 
 export interface AddToPlaylistResult {
   success: boolean;
@@ -68,7 +68,7 @@ export class PlaylistManager {
     return this.availableTracks;
   }
 
-  addToPlaylist(trackId: number): AddToPlaylistResult {
+  addToPlaylist(trackId: number, requestedBy?: RequestedBy): AddToPlaylistResult {
     const track = this.availableTracks.find((t: Track) => t.id === trackId);
     if (!track) {
       return { success: false, error: 'Track not found' };
@@ -79,7 +79,16 @@ export class PlaylistManager {
       return { success: false, error: 'Track already in playlist' };
     }
 
-    this.playlist.push({ ...track, playlistId: Date.now() });
+    const playlistTrack: Track = {
+      ...track,
+      playlistId: Date.now()
+    };
+
+    if (requestedBy) {
+      playlistTrack.requestedBy = requestedBy;
+    }
+
+    this.playlist.push(playlistTrack);
     return { success: true, playlist: this.playlist };
   }
 
