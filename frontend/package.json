@@ -1,0 +1,16 @@
+{
+  "name": "live-music-player-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for live music player",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc -w",
+    "dev": "tsc -w"
+  },
+  "keywords": ["music", "player", "websocket", "typescript"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

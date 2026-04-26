@@ -1,0 +1,32 @@
+{
+  "name": "live-music-player",
+  "version": "2.0.0",
+  "description": "直播间点歌系统 - 前后端协同的音乐播放器",
+  "scripts": {
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "start:backend": "cd backend && npm start",
+    "check-types": "npx tsx scripts/check-types.ts",
+    "prebuild:backend": "npm run check-types",
+    "prebuild:frontend": "npm run check-types",
+    "prebuild": "npm run check-types"
+  },
+  "keywords": [
+    "music",
+    "player",
+    "websocket",
+    "typescript",
+    "live-streaming"
+  ],
+  "author": "Live Music Player Team",
+  "license": "MIT",
+  "devDependencies": {
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ]
+}
